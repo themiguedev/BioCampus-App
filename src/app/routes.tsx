@@ -3,7 +3,8 @@ import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Recycling } from "./pages/Recycling";
 import { GreenAreas } from "./pages/GreenAreas";
-import { ShadedRoutes } from "./pages/ShadedRoutes";
+import { CommunityFeed } from "./pages/CommunityFeed";
+import { ZonesCheckIn } from "./pages/ZonesCheckIn";
 import { Ranking } from "./pages/Ranking";
 import { Profile } from "./pages/Profile";
 import { Shop } from "./pages/Shop";
@@ -21,7 +22,8 @@ export const router = createBrowserRouter([
       { index: true, Component: Dashboard },
       { path: "recycling", Component: Recycling },
       { path: "green-areas", Component: GreenAreas },
-      { path: "shaded-routes", Component: ShadedRoutes },
+      { path: "community", Component: CommunityFeed },
+      { path: "checkin", Component: ZonesCheckIn },
       { path: "ranking", Component: Ranking },
       { path: "profile", Component: Profile },
       { path: "shop", Component: Shop },

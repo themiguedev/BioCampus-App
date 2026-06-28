@@ -1,12 +1,12 @@
 import { GlassCard } from "../components/GlassCard";
 import { useNavigate } from "react-router";
-import { Recycle, Trees, Map, Trophy, ShoppingBag, Sparkles } from "lucide-react";
+import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, QrCode } from "lucide-react";
 import { Progress } from "../components/ui/progress";
 import { motion } from "motion/react";
 
 export function Dashboard() {
   const navigate = useNavigate();
-  
+
   const userLevel = 12;
   const currentXP = 750;
   const nextLevelXP = 1000;
@@ -28,11 +28,18 @@ export function Dashboard() {
       gradient: "from-[#8fcc9e] to-[#52b788]",
     },
     {
-      icon: Map,
-      title: "Rutas Sombreadas",
-      description: "Camina con sombra",
-      path: "/app/shaded-routes",
-      gradient: "from-[#b7e4c7] to-[#8fcc9e]",
+      icon: Users,
+      title: "Comunidad",
+      description: "Valida reportes",
+      path: "/app/community",
+      gradient: "from-[#60b4d0] to-[#2d7a8a]",
+    },
+    {
+      icon: QrCode,
+      title: "Check-in",
+      description: "Marca tu presencia",
+      path: "/app/checkin",
+      gradient: "from-[#2d7a4f] to-[#163f28]",
     },
     {
       icon: Trophy,
