@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
+import { EmptyState } from "../components/EmptyState";
 import { Droplets, Trash2, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
@@ -112,6 +113,13 @@ export function GreenAreas() {
         >
           Historial de Cuidado
         </motion.h2>
+        {history.length === 0 ? (
+          <EmptyState
+            emoji="🌿"
+            title="Sin acciones registradas"
+            body="Selecciona regar o limpiar arriba y registra tu primera acción verde para ganar XP."
+          />
+        ) : (
         <div className="space-y-3">
           {history.map((action, i) => {
             const details = actions.find((a) => a.type === action.type);
@@ -143,6 +151,7 @@ export function GreenAreas() {
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Tip */}

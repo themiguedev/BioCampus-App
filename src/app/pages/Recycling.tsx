@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
+import { EmptyState } from "../components/EmptyState";
 import { Droplet, FileText, Wine, Apple, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
@@ -119,6 +120,13 @@ export function Recycling() {
         >
           Historial Reciente
         </motion.h2>
+        {history.length === 0 ? (
+          <EmptyState
+            emoji="♻️"
+            title="Sin reciclajes registrados"
+            body="Selecciona un tipo de desecho arriba y regístralo para empezar a ganar XP."
+          />
+        ) : (
         <div className="space-y-3">
           {history.map((action, i) => {
             const details = wasteTypes.find((t) => t.type === action.type);
@@ -152,6 +160,7 @@ export function Recycling() {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );
