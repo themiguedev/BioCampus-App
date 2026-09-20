@@ -5,7 +5,7 @@ import { QRScannerModal } from "../components/QRScannerModal";
 import { motion } from "motion/react";
 import { QrCode, MapPin, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "../../lib/supabase";
+import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { EcoTooltip } from "../components/EcoTooltip";
 
@@ -150,8 +150,10 @@ export function ZonesCheckIn() {
             .single();
 
           if (profile) {
+            const newPoints = (profile.points || 0) + targetZone.xpReward;
+            recordLifetimeXp(user.id, newPoints);
             await supabase.from("profiles").update({
-              points: (profile.points || 0) + targetZone.xpReward,
+              points: newPoints,
             }).eq("id", user.id);
           }
         }

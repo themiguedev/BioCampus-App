@@ -4,7 +4,7 @@ import { RankRow } from "../components/RankRow";
 import { EmptyState } from "../components/EmptyState";
 import { Trophy, X, Leaf, Droplets, Sparkles, Swords } from "lucide-react";
 import { motion } from "motion/react";
-import { supabase, getEquippedPet, getEquippedTitle } from "../../lib/supabase";
+import { supabase, getEquippedPet, getEquippedTitle, getLifetimeXp, recordAllUsersLifetimeXp } from "../../lib/supabase";
 import { DuelModal } from "../components/DuelModal";
 
 interface User {
@@ -322,11 +322,13 @@ export function Ranking() {
           const { data, error } = await supabase
             .from("profiles")
             .select("*")
-            .order("points", { ascending: false })
             .limit(50);
 
           if (!error && data && data.length > 0) {
-            realUsers = data.map((p, idx) => {
+            // Guardar en memoria/historial los puntos máximos de todos los usuarios
+            recordAllUsersLifetimeXp(data);
+
+            const mapped: User[] = data.map((p) => {
               const isMe = p.id === currentUserId;
               let avatar = p.avatar_url;
               if (!avatar) {
@@ -341,13 +343,17 @@ export function Ranking() {
               const activeRawPet = isMe ? getEquippedPet(p.equipped_pet, p.id) : p.equipped_pet;
               const petData = resolvePet(activeRawPet);
 
+              // Consultar el historial acumulado de XP (nunca disminuye al gastar puntos en la tienda)
+              const historicalXp = getLifetimeXp(p.id, p.points || 0);
+              const computedLevel = Math.max(1, Math.floor(historicalXp / 100));
+
               return {
                 id: p.id,
                 name: p.full_name || (p.email ? p.email.split("@")[0] : "Estudiante"),
                 avatar,
-                level: p.level || 1,
-                xp: p.points || 0,
-                rank: idx + 1,
+                level: computedLevel,
+                xp: historicalXp,
+                rank: 1, // Se calcula ordenando por historial de XP
                 title,
                 pet: petData.emoji,
                 petName: petData.name,
@@ -360,6 +366,13 @@ export function Ranking() {
                 isCurrentUser: isMe,
               };
             });
+
+            // Ordenar por experiencia histórica acumulada descendente
+            mapped.sort((a, b) => b.xp - a.xp);
+            mapped.forEach((u, idx) => {
+              u.rank = idx + 1;
+            });
+            realUsers = mapped;
           }
         } catch (err) {
           console.error("Error al cargar ranking exclusivo de Supabase:", err);

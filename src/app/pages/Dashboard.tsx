@@ -3,7 +3,7 @@ import { GlassCard } from "../components/GlassCard";
 import { useNavigate } from "react-router";
 import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, QrCode, Flame, Target, CheckCircle2, ChevronRight, Gift, CloudRain } from "lucide-react";
 import { motion } from "motion/react";
-import { supabase, updateDailyStreak, getDailyStreak, getCachedProfileLocally, cacheProfileLocally } from "../../lib/supabase";
+import { supabase, updateDailyStreak, getDailyStreak, getCachedProfileLocally, cacheProfileLocally, getLifetimeXp, recordLifetimeXp, addLifetimeXp } from "../../lib/supabase";
 import { triggerHapticSelection, triggerHapticImpact, triggerHapticSuccess } from "../../lib/haptics";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { LevelUpModal } from "../components/LevelUpModal";
@@ -70,6 +70,7 @@ export function Dashboard() {
   const navigate = useNavigate();
 
   const [userName, setUserName]   = useState("Estudiante");
+  const [userId, setUserId]       = useState<string | null>(null);
   const [userPoints, setUserPoints] = useState<number>(() => {
     const saved = localStorage.getItem("biocampus_user_points");
     return saved ? parseInt(saved, 10) : 750;
@@ -84,8 +85,10 @@ export function Dashboard() {
   });
   const [campusWeather, setCampusWeather] = useState<WeatherData | null>(null);
 
-  const userLevel = Math.max(1, Math.floor(userPoints / 100));
-  const currentXP = userPoints % 100;
+  // Usar el XP acumulado histórico: nunca se reduce por compras en la tienda
+  const lifetimeXP = getLifetimeXp(userId, userPoints);
+  const userLevel = Math.max(1, Math.floor(lifetimeXP / 100));
+  const currentXP = lifetimeXP % 100;
   const nextLevelXP = 100;
   const progressPercent = Math.min(100, (currentXP / nextLevelXP) * 100);
 
@@ -122,13 +125,14 @@ export function Dashboard() {
   }, [userLevel]);
 
   useEffect(() => {
-    async function loadData() {
+    async function fetchUserData() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         let currentStreakVal = 1;
         let finalPoints = userPoints;
 
         if (user) {
+          setUserId(user.id);
           // 1. Local cache fallback
           const cached = getCachedProfileLocally(user.id);
           if (cached) {
@@ -137,6 +141,7 @@ export function Dashboard() {
               finalPoints = cached.points;
               setUserPoints(cached.points);
               localStorage.setItem("biocampus_user_points", String(cached.points));
+              recordLifetimeXp(user.id, cached.points);
             }
             if (cached.kg_recycled !== undefined) setUserKg(cached.kg_recycled);
           }
@@ -150,6 +155,7 @@ export function Dashboard() {
               finalPoints = profile.points;
               setUserPoints(profile.points);
               localStorage.setItem("biocampus_user_points", String(profile.points));
+              recordLifetimeXp(user.id, profile.points);
             }
             if (profile.kg_recycled !== undefined) setUserKg(profile.kg_recycled);
           }
@@ -159,8 +165,9 @@ export function Dashboard() {
           setStreak(currentStreakVal);
         }
 
-        // Calibrar el nivel para que NUNCA se celebre el nivel con el que ya entró a la pantalla
-        const loadedLevel = Math.max(1, Math.floor(finalPoints / 100));
+        // Calibrar el nivel usando XP histórico para que NUNCA decrezca por compras en la tienda
+        const effectiveLifetime = getLifetimeXp(user?.id, finalPoints);
+        const loadedLevel = Math.max(1, Math.floor(effectiveLifetime / 100));
         prevLevelRef.current = loadedLevel;
         const currentSavedCelebrated = parseInt(localStorage.getItem("biocampus_last_celebrated_level") || "0", 10);
         if (loadedLevel > currentSavedCelebrated) {
@@ -180,8 +187,8 @@ export function Dashboard() {
 
         // Si el usuario sale y vuelve, no volver a mostrar el modal automáticamente hoy
         if (!hasClaimedToday && !hasBeenAutoShownToday) {
+          setShowDailyModal(true);
           localStorage.setItem(autoShownKey, "true");
-          setTimeout(() => setShowDailyModal(true), 800);
         }
 
         // Cargar pronóstico del campus y evaluar alerta de clima (lluvia / frío con eco-tip)
@@ -192,11 +199,11 @@ export function Dashboard() {
           })
           .catch((e) => console.warn("Error obteniendo clima en Dashboard:", e));
       } catch (err) {
-        console.warn("Using offline mode for dashboard");
+        console.error("Error al cargar datos del usuario:", err);
         initialLoadDoneRef.current = true;
       }
     }
-    loadData();
+    fetchUserData();
   }, []);
 
   useEffect(() => {
@@ -205,6 +212,9 @@ export function Dashboard() {
   }, [progressPercent]);
 
   const handleClaimDailyReward = async (xpAmount: number) => {
+    triggerBadgeConfetti();
+    triggerHapticSuccess();
+
     const todayStr = new Date().toISOString().slice(0, 10);
     const rewardClaimedKey = `biocampus_reward_claimed_${todayStr}`;
 
@@ -219,6 +229,7 @@ export function Dashboard() {
     const newBalance = userPoints + xpAmount;
     setUserPoints(newBalance);
     localStorage.setItem("biocampus_user_points", String(newBalance));
+    addLifetimeXp(userId, xpAmount);
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -244,6 +255,7 @@ export function Dashboard() {
     const newBalance = userPoints + quest.xpReward;
     setUserPoints(newBalance);
     localStorage.setItem("biocampus_user_points", String(newBalance));
+    addLifetimeXp(userId, quest.xpReward);
 
     try {
       const { data: { user } } = await supabase.auth.getUser();

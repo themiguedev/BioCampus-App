@@ -118,6 +118,89 @@ export function setEquippedPetLocally(petKey: string, userId?: string | null) {
   } catch (e) {}
 }
 
+// ── Lifetime XP / Historial Acumulado de Experiencia ─────────────────────
+// Mantiene el récord histórico de XP ganado por cada usuario sin que las compras
+// en la tienda (que gastan EcoPuntos) afecten o reduzcan su puesto en el ranking.
+export function getLifetimeXp(userId?: string | null, currentPoints: number = 0): number {
+  let highest = Math.max(0, currentPoints || 0);
+
+  try {
+    // 1. Verificar mapa general de todos los usuarios
+    const mapRaw = localStorage.getItem("biocampus_ranking_lifetime_xp");
+    if (mapRaw && userId) {
+      const map = JSON.parse(mapRaw);
+      if (typeof map[userId] === "number" && map[userId] > highest) {
+        highest = map[userId];
+      }
+    }
+
+    // 2. Verificar récord personal por ID
+    if (userId) {
+      const userStored = localStorage.getItem(`biocampus_lifetime_xp_${userId}`);
+      if (userStored) {
+        const val = parseInt(userStored, 10);
+        if (!isNaN(val) && val > highest) highest = val;
+      }
+    }
+
+    // 3. Verificar récord global en dispositivo
+    const globalStored = localStorage.getItem("biocampus_lifetime_xp_global");
+    if (globalStored) {
+      const val = parseInt(globalStored, 10);
+      if (!isNaN(val) && val > highest) highest = val;
+    }
+  } catch (e) {}
+
+  return highest;
+}
+
+export function recordLifetimeXp(userId?: string | null, xpValue: number = 0): number {
+  const current = getLifetimeXp(userId, xpValue);
+  const updated = Math.max(current, xpValue || 0);
+
+  try {
+    if (userId) {
+      localStorage.setItem(`biocampus_lifetime_xp_${userId}`, String(updated));
+
+      // Actualizar en el mapa general de usuarios del ranking
+      const mapRaw = localStorage.getItem("biocampus_ranking_lifetime_xp");
+      const map = mapRaw ? JSON.parse(mapRaw) : {};
+      map[userId] = updated;
+      localStorage.setItem("biocampus_ranking_lifetime_xp", JSON.stringify(map));
+    }
+    localStorage.setItem("biocampus_lifetime_xp_global", String(updated));
+  } catch (e) {}
+
+  return updated;
+}
+
+export function addLifetimeXp(userId: string | null, xpEarned: number): number {
+  if (xpEarned <= 0) return getLifetimeXp(userId);
+  const current = getLifetimeXp(userId);
+  return recordLifetimeXp(userId, current + xpEarned);
+}
+
+export function recordAllUsersLifetimeXp(users: Array<{ id: string; points?: number; [key: string]: any }>) {
+  try {
+    const mapRaw = localStorage.getItem("biocampus_ranking_lifetime_xp");
+    const map: Record<string, number> = mapRaw ? JSON.parse(mapRaw) : {};
+    let changed = false;
+
+    for (const u of users) {
+      if (!u.id) continue;
+      const pts = u.points || 0;
+      if (!map[u.id] || pts > map[u.id]) {
+        map[u.id] = pts;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      localStorage.setItem("biocampus_ranking_lifetime_xp", JSON.stringify(map));
+    }
+  } catch (e) {}
+}
+
 // ── Profile Offline Caching ────────────────────────────────────────────────
 export function cacheProfileLocally(profile: any, userId: string) {
   if (!userId || !profile) return;

@@ -6,7 +6,7 @@ import { Droplet, FileText, Wine, Apple, Sparkles, ShieldAlert, BookOpen, Chevro
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { supabase } from "../../lib/supabase";
+import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
@@ -109,8 +109,10 @@ export function Recycling() {
             .single();
 
           if (profile) {
+            const newPoints = (profile.points || 0) + found.xp;
+            recordLifetimeXp(user.id, newPoints);
             await supabase.from("profiles").update({
-              points: (profile.points || 0) + found.xp,
+              points: newPoints,
               kg_recycled: Number(((profile.kg_recycled || 0) + 0.5).toFixed(2)),
             }).eq("id", user.id);
           }

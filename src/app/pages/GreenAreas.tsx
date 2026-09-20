@@ -6,7 +6,7 @@ import { Droplets, Trash2, Sparkles, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { supabase } from "../../lib/supabase";
+import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 
@@ -93,8 +93,10 @@ export function GreenAreas() {
             .single();
 
           if (profile) {
+            const newPoints = (profile.points || 0) + found.xp;
+            recordLifetimeXp(user.id, newPoints);
             await supabase.from("profiles").update({
-              points: (profile.points || 0) + found.xp,
+              points: newPoints,
             }).eq("id", user.id);
           }
         }

@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Sparkles, Crown, Heart, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally } from "../../lib/supabase";
+import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally, recordLifetimeXp } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 
@@ -87,6 +87,7 @@ export function Shop() {
                 userPoints = 1000;
                 await supabase.from("profiles").update({ points: 1000 }).eq("id", user.id);
               }
+              recordLifetimeXp(user.id, userPoints);
               setUserXP(userPoints);
 
               const fullUnlocked = getUnlockedItems(profile.unlocked_pets, user.id);
@@ -121,16 +122,19 @@ export function Shop() {
     }
 
     if (userXP < item.price) {
-      toast.error(`Te faltan ${item.price - userXP} XP para comprar ${item.name}`);
+      toast.error(`Te faltan ${item.price - userXP} EcoPuntos para comprar ${item.name}`);
       return;
     }
 
-    const newBalance = userXP - item.price;
     let userId: string | null = null;
     if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) userId = user.id;
     }
+
+    // Asegurar que el XP histórico acumulado del usuario se conserve intacto en su valor máximo
+    recordLifetimeXp(userId, userXP);
+    const newBalance = userXP - item.price;
 
     const currentUnlockedList = addUnlockedItemLocally(item.key, userId);
     const updatedUnlockedStr = currentUnlockedList.join(",");
@@ -274,21 +278,21 @@ export function Shop() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mb-1">
-              Tu saldo
+              Tu saldo canjeable
             </p>
             <div className="flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-[#ffd700]" />
               <h2 className="text-3xl font-bold text-[#2d7a4f] dark:text-[#52b788]">
-                {userXP} XP
+                {userXP} EcoPuntos
               </h2>
             </div>
           </div>
           <div className="text-right">
             <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-              Completa acciones
+              Tus compras no
             </p>
-            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-              para ganar más XP
+            <p className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788]">
+              afectan tu ranking 🏆
             </p>
           </div>
         </div>

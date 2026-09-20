@@ -5,7 +5,7 @@ import { EmptyState } from "../components/EmptyState";
 import { motion, AnimatePresence } from "motion/react";
 import { CheckCircle2, Plus, X, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { supabase, cacheProfileLocally } from "../../lib/supabase";
+import { supabase, cacheProfileLocally, recordLifetimeXp } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { playEcoActionSound } from "../../lib/audio";
@@ -104,6 +104,7 @@ export function CommunityFeed() {
           const { data: profile } = await supabase.from("profiles").select("points").eq("id", user.id).single();
           if (profile) {
             const newPoints = (profile.points || 0) + xpEarned;
+            recordLifetimeXp(user.id, newPoints);
             await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
             cacheProfileLocally({ ...profile, points: newPoints }, user.id);
           }
@@ -171,6 +172,7 @@ export function CommunityFeed() {
           const { data: profile } = await supabase.from("profiles").select("points").eq("id", user.id).single();
           if (profile) {
             const newPoints = (profile.points || 0) + 20;
+            recordLifetimeXp(user.id, newPoints);
             await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
             cacheProfileLocally({ ...profile, points: newPoints }, user.id);
           }

@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from "recharts";
-import { supabase, getUnlockedItems, getEquippedTitle, setEquippedTitleLocally, getEquippedPet, setEquippedPetLocally, getCachedProfileLocally, cacheProfileLocally } from "../../lib/supabase";
+import { supabase, getUnlockedItems, getEquippedTitle, setEquippedTitleLocally, getEquippedPet, setEquippedPetLocally, getCachedProfileLocally, cacheProfileLocally, getLifetimeXp, recordLifetimeXp } from "../../lib/supabase";
 import { triggerHapticSuccess, triggerHapticImpact, triggerHapticSelection } from "../../lib/haptics";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { playSuccessSound } from "../../lib/audio";
@@ -118,10 +118,14 @@ export function Profile() {
   });
 
   const [displayName, setDisplayName]       = useState("Estudiante BioCampus");
+  const [userId, setUserId]                 = useState<string | null>(null);
   const [userPoints, setUserPoints]         = useState(750);
   const [userKg, setUserKg]                 = useState(14.5);
   const [editingName, setEditingName]       = useState(false);
   const [draftName, setDraftName]           = useState(displayName);
+
+  // Usar el XP histórico acumulado que nunca disminuye por compras en la tienda
+  const lifetimeXP = getLifetimeXp(userId, userPoints);
 
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showPetSheet, setShowPetSheet]         = useState(false);
@@ -161,11 +165,15 @@ export function Profile() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          setUserId(user.id);
           // Instant cached fallback
           const cached = getCachedProfileLocally(user.id);
           if (cached) {
             if (cached.full_name) { setDisplayName(cached.full_name); setDraftName(cached.full_name); }
-            if (cached.points !== undefined) setUserPoints(cached.points);
+            if (cached.points !== undefined) {
+              setUserPoints(cached.points);
+              recordLifetimeXp(user.id, cached.points);
+            }
             if (cached.kg_recycled !== undefined) setUserKg(cached.kg_recycled);
           }
 
@@ -181,7 +189,10 @@ export function Profile() {
               setDisplayName(profile.full_name);
               setDraftName(profile.full_name);
             }
-            if (profile.points !== undefined) setUserPoints(profile.points);
+            if (profile.points !== undefined) {
+              setUserPoints(profile.points);
+              recordLifetimeXp(user.id, profile.points);
+            }
             if (profile.kg_recycled !== undefined) setUserKg(profile.kg_recycled);
 
             if (profile.avatar_url) {
@@ -232,7 +243,7 @@ export function Profile() {
   const stats = [
     { label: "Kg Reciclados",   value: `${userKg} kg`, icon: Leaf },
     { label: "Plantas Regadas", value: 67,            icon: Droplets },
-    { label: "XP Total",        value: `${userPoints} XP`, icon: Sparkles },
+    { label: "XP Total",        value: `${lifetimeXP} XP`, icon: Sparkles },
     { label: "Racha",           value: "12 días",     icon: Trophy },
   ];
 
@@ -509,7 +520,7 @@ export function Profile() {
                   <span className="font-bold text-[#ffd700]">{ALL_TITLES[equippedTitle]?.name || "Alma Verde"}</span>
                   <ChevronRight className="h-3.5 w-3.5 text-[#ffd700]/70" />
                 </motion.button>
-                <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mt-3">Nivel {Math.max(1, Math.floor(userPoints / 100))} • {userPoints} XP</p>
+                <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mt-3">Nivel {Math.max(1, Math.floor(lifetimeXP / 100))} • {lifetimeXP} XP</p>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
