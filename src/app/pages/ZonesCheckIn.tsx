@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
+import { QRScannerModal } from "../components/QRScannerModal";
 import { motion } from "motion/react";
 import { QrCode, MapPin, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "../../lib/supabase";
+import { incrementQuestProgress } from "../../lib/quests";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 interface Zone {
   id: string;
@@ -90,12 +94,78 @@ export function ZonesCheckIn() {
   const [zones, setZones] = useState<Zone[]>(initialZones);
   const [showQR, setShowQR] = useState<string | null>(null);
 
-  const handleCheckIn = (id: string) => {
+  const handleCheckIn = async (inputCodeOrId: string) => {
+    const isBioCampusCode = inputCodeOrId.startsWith("BIOCAMPUS:") || zones.some((z) => z.id === inputCodeOrId);
+    if (!isBioCampusCode) {
+      toast.error("❌ Código QR no válido", {
+        description: "Por favor escanea un código QR de BioCampus URBE.",
+      });
+      setShowQR(null);
+      return;
+    }
+
+    const cleanId = inputCodeOrId.replace("BIOCAMPUS:ZONE:", "").replace("BIOCAMPUS:RECYCLE:", "").replace("BIOCAMPUS:GREEN:", "").trim();
+    const expectedZone = zones.find((z) => z.id === showQR);
+    const scannedZone = zones.find((z) => z.id === cleanId || z.id === inputCodeOrId);
+
+    if (expectedZone && scannedZone && scannedZone.id !== expectedZone.id) {
+      toast.error(`❌ QR equivocado`, {
+        description: `Escaneaste el QR de "${scannedZone.name}", pero estabas en "${expectedZone.name}".`,
+      });
+      setShowQR(null);
+      return;
+    }
+
+    if (expectedZone && !scannedZone) {
+      toast.error("❌ Código QR no corresponde a esta zona", {
+        description: `El código escaneado no es válido para ${expectedZone.name}.`,
+      });
+      setShowQR(null);
+      return;
+    }
+
+    const targetZone = scannedZone || expectedZone;
+    if (!targetZone) {
+      toast.error("❌ Zona no encontrada.");
+      setShowQR(null);
+      return;
+    }
+
+    if (targetZone.checkedIn) {
+      toast.info(`ℹ️ Ya realizaste el check-in en ${targetZone.name}`, {
+        description: "Vuelve a intentarlo cuando expire el tiempo de espera.",
+      });
+      setShowQR(null);
+      return;
+    }
+
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("points")
+            .eq("id", user.id)
+            .single();
+
+          if (profile) {
+            await supabase.from("profiles").update({
+              points: (profile.points || 0) + targetZone.xpReward,
+            }).eq("id", user.id);
+          }
+        }
+      } catch (err) {
+        console.error("Error al actualizar puntos de check-in en Supabase:", err);
+      }
+    }
+
     setZones((prev) =>
       prev.map((z) => {
-        if (z.id === id && !z.checkedIn) {
-          toast.success(`+${z.xpReward} XP — Check-in en ${z.name}`, {
-            description: "¡Gracias por estar presente en el campus!",
+        if (z.id === targetZone.id && !z.checkedIn) {
+          incrementQuestProgress("checkin");
+          toast.success(`¡Check-in exitoso en ${targetZone.name}! 🎉`, {
+            description: `Acreditados +${targetZone.xpReward} XP por estar presente en el campus.`,
           });
           return { ...z, checkedIn: true, cooldownMinutes: 60 };
         }
@@ -105,15 +175,24 @@ export function ZonesCheckIn() {
     setShowQR(null);
   };
 
+
   const totalCheckIns = zones.filter((z) => z.checkedIn).length;
 
   return (
     <div className="space-y-5">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-          Zonas del Campus 📍
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+            Zonas del Campus 📍
+          </h1>
+          <EcoTooltip
+            title="Check-in por QR en URBE"
+            position="bottom"
+            icon="info"
+            content="Encuentra y escanea los códigos QR ubicados en los distintos bloques y áreas verdes de la universidad para sumar puntos XP por tu visita ecológica."
+          />
+        </div>
         <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
           Haz check-in para ganar XP por presencia
         </p>
@@ -152,40 +231,14 @@ export function ZonesCheckIn() {
         </GlassCard>
       </motion.div>
 
-      {/* QR Modal overlay */}
+      {/* QR Scanner Modal with live camera */}
       {showQR && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-6"
-          onClick={() => setShowQR(null)}
-        >
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs bg-white dark:bg-[#0f2e1f] rounded-3xl p-6 shadow-2xl"
-          >
-            <p className="text-center font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mb-4">
-              Escaneando QR...
-            </p>
-            {/* Simulated QR graphic */}
-            <div className="w-48 h-48 mx-auto mb-4 rounded-2xl border-4 border-[#2d7a4f] dark:border-[#52b788] flex items-center justify-center bg-white">
-              <QrCode className="w-28 h-28 text-[#0f2e1f]" />
-            </div>
-            <p className="text-center text-sm text-[#5a7a68] dark:text-[#8fcc9e] mb-4">
-              Apunta la cámara al código QR de la zona
-            </p>
-            <ActionBtn
-              variant="primary"
-              fullWidth
-              onClick={() => handleCheckIn(showQR)}
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              Confirmar Check-in
-            </ActionBtn>
-          </motion.div>
-        </motion.div>
+        <QRScannerModal
+          zoneId={showQR}
+          zoneName={zones.find((z) => z.id === showQR)?.name}
+          onScanSuccess={(decodedText) => handleCheckIn(decodedText)}
+          onClose={() => setShowQR(null)}
+        />
       )}
 
       {/* Zone cards grid */}

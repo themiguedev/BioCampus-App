@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/EmptyState";
-import { Droplets, Trash2, Sparkles } from "lucide-react";
+import { Droplets, Trash2, Sparkles, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
+import { toast } from "sonner";
+import { supabase } from "../../lib/supabase";
+import { incrementQuestProgress } from "../../lib/quests";
+import { playEcoActionSound } from "../../lib/audio";
 
 type ActionType = "water" | "clean";
 
@@ -15,6 +19,8 @@ interface GreenAction {
   date: string;
   description: string;
 }
+
+const MAX_DAILY_GREEN = 3;
 
 const actions = [
   { type: "water" as ActionType, icon: Droplets, label: "Regar Plantas", emoji: "💧", color: "from-[#3b82f6] to-[#2563eb]", xp: 60 },
@@ -30,17 +36,87 @@ const cardItem = {
   show:   { opacity: 1, scale: 1,    y: 0, transition: { type: "spring", stiffness: 240, damping: 18 } },
 };
 
+function getTodayKey() {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+}
+
 export function GreenAreas() {
   const [selectedAction, setSelectedAction] = useState<ActionType | null>(null);
+  const [userId, setUserId] = useState<string>("guest");
+  const [dailyCount, setDailyCount] = useState<number>(0);
   const [history, setHistory] = useState<GreenAction[]>([
     { id: "1", type: "water", xp: 60, date: "Hace 3 horas", description: "Riego de plantas en Jardín A" },
     { id: "2", type: "clean", xp: 80, date: "Ayer",         description: "Limpieza de zona verde principal" },
   ]);
 
-  const handleAction = () => {
+  useEffect(() => {
+    async function initLimit() {
+      let uid = "guest";
+      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) uid = user.id;
+        } catch (e) {}
+      }
+      setUserId(uid);
+
+      const todayKey = getTodayKey();
+      const stored = localStorage.getItem(`biocampus_green_count_${uid}_${todayKey}`);
+      if (stored) {
+        setDailyCount(parseInt(stored, 10) || 0);
+      }
+    }
+    initLimit();
+  }, []);
+
+  const handleAction = async () => {
     if (!selectedAction) return;
+    if (dailyCount >= MAX_DAILY_GREEN) {
+      toast.error(`Límite alcanzado ⚠️`, {
+        description: `Solo puedes realizar un máximo de ${MAX_DAILY_GREEN} acciones de áreas verdes por día. ¡Vuelve mañana!`,
+      });
+      return;
+    }
+
     const found = actions.find((a) => a.type === selectedAction)!;
     confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"] });
+
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("points")
+            .eq("id", user.id)
+            .single();
+
+          if (profile) {
+            await supabase.from("profiles").update({
+              points: (profile.points || 0) + found.xp,
+            }).eq("id", user.id);
+          }
+        }
+      } catch (err) {
+        console.error("Error al actualizar puntos de área verde en Supabase:", err);
+      }
+    }
+
+    const newCount = dailyCount + 1;
+    setDailyCount(newCount);
+    const todayKey = getTodayKey();
+    localStorage.setItem(`biocampus_green_count_${userId}_${todayKey}`, String(newCount));
+    incrementQuestProgress("green");
+    playEcoActionSound();
+
+    const remaining = MAX_DAILY_GREEN - newCount;
+    toast.success(`¡Acción registrada con éxito! 🌿`, {
+      description: remaining > 0
+        ? `Te quedan ${remaining} acción${remaining === 1 ? "" : "es"} disponible${remaining === 1 ? "" : "s"} hoy.`
+        : `Has completado el límite diario (${MAX_DAILY_GREEN}/${MAX_DAILY_GREEN}). ¡Gracias por cuidar el campus!`,
+    });
+
     setHistory([{
       id: Date.now().toString(),
       type: selectedAction,
@@ -51,13 +127,38 @@ export function GreenAreas() {
     setSelectedAction(null);
   };
 
+  const isLimitReached = dailyCount >= MAX_DAILY_GREEN;
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Áreas Verdes 🌳</h1>
-        <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Cuida las zonas verdes del campus</p>
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Áreas Verdes 🌳</h1>
+          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Cuida las zonas verdes del campus</p>
+        </div>
+        <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+          isLimitReached
+            ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
+            : "bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border-[#52b788]/30"
+        }`}>
+          Diario: {dailyCount}/{MAX_DAILY_GREEN}
+        </div>
       </motion.div>
+
+      {/* Limit alert banner if reached */}
+      {isLimitReached && (
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
+          <GlassCard className="p-4 bg-amber-500/10 border-amber-500/30">
+            <div className="flex items-center gap-3 text-amber-700 dark:text-amber-300">
+              <ShieldAlert className="h-5 w-5 flex-shrink-0" />
+              <p className="text-xs font-medium">
+                Has alcanzado el límite máximo diario ({MAX_DAILY_GREEN} acciones en áreas verdes). Podrás registrar más actividades mañana. ¡Gracias por tu aporte!
+              </p>
+            </div>
+          </GlassCard>
+        </motion.div>
+      )}
 
       {/* Action cards */}
       <motion.div className="grid grid-cols-2 gap-4" variants={container} initial="hidden" animate="show">
@@ -65,10 +166,20 @@ export function GreenAreas() {
           const isSelected = selectedAction === action.type;
           return (
             <motion.div key={action.type} variants={cardItem}>
-              <motion.div whileTap={{ scale: 0.96 }} whileHover={{ y: -2 }}>
+              <motion.div whileTap={{ scale: isLimitReached ? 1 : 0.96 }} whileHover={{ y: isLimitReached ? 0 : -2 }}>
                 <GlassCard
-                  onClick={() => setSelectedAction(action.type)}
-                  className={`p-6 cursor-pointer transition-all ${isSelected ? "ring-4 ring-[#2d7a4f] dark:ring-[#52b788] scale-105" : ""}`}
+                  onClick={() => {
+                    if (isLimitReached) {
+                      toast.error("Límite diario alcanzado", {
+                        description: `Ya completaste tus ${MAX_DAILY_GREEN} acciones de áreas verdes por hoy.`,
+                      });
+                      return;
+                    }
+                    setSelectedAction(action.type);
+                  }}
+                  className={`p-6 cursor-pointer transition-all ${
+                    isSelected ? "ring-4 ring-[#2d7a4f] dark:ring-[#52b788] scale-105" : ""
+                  } ${isLimitReached ? "opacity-60 cursor-not-allowed" : ""}`}
                 >
                   <motion.div
                     animate={isSelected ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : {}}
@@ -89,16 +200,16 @@ export function GreenAreas() {
       {/* Register button */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         <motion.div
-          animate={selectedAction ? { scale: [1, 1.02, 1] } : {}}
-          transition={{ repeat: selectedAction ? Infinity : 0, duration: 1.4, ease: "easeInOut" }}
+          animate={selectedAction && !isLimitReached ? { scale: [1, 1.02, 1] } : {}}
+          transition={{ repeat: selectedAction && !isLimitReached ? Infinity : 0, duration: 1.4, ease: "easeInOut" }}
         >
           <Button
             onClick={handleAction}
-            disabled={!selectedAction}
+            disabled={!selectedAction || isLimitReached}
             className="w-full h-14 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white shadow-lg disabled:opacity-50"
           >
             <Sparkles className="mr-2 h-5 w-5" />
-            Registrar Acción
+            {isLimitReached ? `Límite diario alcanzado (${MAX_DAILY_GREEN}/${MAX_DAILY_GREEN})` : "Registrar Acción"}
           </Button>
         </motion.div>
       </motion.div>
@@ -166,3 +277,4 @@ export function GreenAreas() {
     </div>
   );
 }
+

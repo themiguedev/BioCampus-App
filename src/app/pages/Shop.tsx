@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Sparkles, Crown, Heart, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
+import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally } from "../../lib/supabase";
+import { triggerBadgeConfetti } from "../../lib/confetti";
+import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 
 interface ShopItem {
   id: string;
+  key: string;
   name: string;
   emoji: string;
   description: string;
@@ -16,142 +20,176 @@ interface ShopItem {
   owned: boolean;
 }
 
-export function Shop() {
-  const [userXP] = useState(750);
-  const [activeTab, setActiveTab] = useState("avatar");
-  const [items, setItems] = useState<ShopItem[]>([
-    // Avatars
-    {
-      id: "1",
-      name: "Zorro Guardián",
-      emoji: "🦊",
-      description: "Avatar inicial",
-      price: 0,
-      category: "avatar",
-      owned: true,
-    },
-    {
-      id: "2",
-      name: "Búho Sabio",
-      emoji: "🦉",
-      description: "Símbolo de sabiduría",
-      price: 500,
-      category: "avatar",
-      owned: false,
-    },
-    {
-      id: "3",
-      name: "Árbol Ancestral",
-      emoji: "🌳",
-      description: "Guardián del bosque",
-      price: 800,
-      category: "avatar",
-      owned: false,
-    },
-    {
-      id: "4",
-      name: "Colibrí Veloz",
-      emoji: "🐦",
-      description: "Rápido y ágil",
-      price: 600,
-      category: "avatar",
-      owned: false,
-    },
-    // Pets
-    {
-      id: "5",
-      name: "Mariposa",
-      emoji: "🦋",
-      description: "Mascota inicial",
-      price: 0,
-      category: "pet",
-      owned: true,
-    },
-    {
-      id: "6",
-      name: "Abeja",
-      emoji: "🐝",
-      description: "Trabajadora incansable",
-      price: 400,
-      category: "pet",
-      owned: false,
-    },
-    {
-      id: "7",
-      name: "Mariquita",
-      emoji: "🐞",
-      description: "Trae buena suerte",
-      price: 350,
-      category: "pet",
-      owned: false,
-    },
-    {
-      id: "8",
-      name: "Luciérnaga",
-      emoji: "✨",
-      description: "Brilla en la oscuridad",
-      price: 550,
-      category: "pet",
-      owned: false,
-    },
-    // Titles
-    {
-      id: "9",
-      name: "Alma Verde",
-      emoji: "💚",
-      description: "Título inicial",
-      price: 0,
-      category: "title",
-      owned: true,
-    },
-    {
-      id: "10",
-      name: "El Protector",
-      emoji: "🛡️",
-      description: "Guardián del campus",
-      price: 700,
-      category: "title",
-      owned: false,
-    },
-    {
-      id: "11",
-      name: "Eco Maestro",
-      emoji: "🎓",
-      description: "Experto en ecología",
-      price: 1000,
-      category: "title",
-      owned: false,
-    },
-    {
-      id: "12",
-      name: "Héroe Verde",
-      emoji: "🦸",
-      description: "Salvador del planeta",
-      price: 900,
-      category: "title",
-      owned: false,
-    },
-  ]);
+const initialShopItems: ShopItem[] = [
+  // Avatars
+  { id: "1",  key: "fox",       name: "Zorro Guardián",      emoji: "🦊", description: "Avatar inicial", price: 0, category: "avatar", owned: true },
+  { id: "2",  key: "owl",       name: "Búho Sabio",          emoji: "🦉", description: "Símbolo de sabiduría", price: 500, category: "avatar", owned: false },
+  { id: "3",  key: "plant",     name: "Brote Místico",       emoji: "🌱", description: "Guardián del bosque", price: 300, category: "avatar", owned: false },
+  { id: "4",  key: "turtle",    name: "Tortuga Eterna",      emoji: "🐢", description: "Espíritu paciente", price: 400, category: "avatar", owned: false },
+  { id: "5",  key: "drop",      name: "Gota Pura",           emoji: "💧", description: "Esencia del agua limpia", price: 350, category: "avatar", owned: false },
+  { id: "6",  key: "bear",      name: "Oso Robusto",         emoji: "🐻", description: "Fuerza de la naturaleza", price: 450, category: "avatar", owned: false },
+  { id: "7",  key: "lion",      name: "León Solar",          emoji: "🦁", description: "Líder de la manada verde", price: 500, category: "avatar", owned: false },
+  { id: "8",  key: "eagle",     name: "Águila del Viento",   emoji: "🦅", description: "Visión panorámica", price: 550, category: "avatar", owned: false },
+  { id: "9",  key: "wolf",      name: "Lobo Guardián",       emoji: "🐺", description: "Protector nocturno", price: 600, category: "avatar", owned: false },
+  { id: "10", key: "chameleon", name: "Camaleón Adaptativo", emoji: "🦎", description: "Adaptado al cambio eco", price: 650, category: "avatar", owned: false },
+  { id: "11", key: "panda",     name: "Panda Sostenible",    emoji: "🐼", description: "Simboliza la conservación", price: 700, category: "avatar", owned: false },
+  { id: "12", key: "dragon",    name: "Dragón Verde",        emoji: "🐉", description: "Leyenda ecológica", price: 850, category: "avatar", owned: false },
 
-  const handlePurchase = (item: ShopItem) => {
+  // Pets
+  { id: "13", key: "butterfly", name: "Mariposa",        emoji: "🦋", description: "Mascota inicial", price: 0, category: "pet", owned: true },
+  { id: "14", key: "bee",       name: "Abeja",           emoji: "🐝", description: "Trabajadora incansable", price: 400, category: "pet", owned: false },
+  { id: "15", key: "ladybug",   name: "Mariquita",       emoji: "🐞", description: "Trae buena suerte", price: 350, category: "pet", owned: false },
+  { id: "16", key: "firefly",   name: "Luciérnaga",      emoji: "✨", description: "Brilla en la oscuridad", price: 550, category: "pet", owned: false },
+  { id: "17", key: "frog",      name: "Rana Verde",      emoji: "🐸", description: "Guardiana del agua", price: 600, category: "pet", owned: false },
+  { id: "18", key: "squirrel",  name: "Ardilla Eco",     emoji: "🐿️", description: "Recolectora de semillas", price: 300, category: "pet", owned: false },
+  { id: "19", key: "dolphin",   name: "Delfín Azul",     emoji: "🐬", description: "Guardián del océano", price: 500, category: "pet", owned: false },
+  { id: "20", key: "axolotl",   name: "Ajolote Real",    emoji: "🦎", description: "Símbolo de regeneración", price: 650, category: "pet", owned: false },
+  { id: "21", key: "koala",     name: "Koala Forestal",  emoji: "🐨", description: "Amante de los árboles", price: 700, category: "pet", owned: false },
+  { id: "22", key: "phoenix",   name: "Fénix Verde",     emoji: "🦅", description: "Renace con cada acción eco", price: 900, category: "pet", owned: false },
+  { id: "23", key: "cat",       name: "Gato Solar",      emoji: "🐱", description: "Cazador de sombras", price: 450, category: "pet", owned: false },
+  { id: "24", key: "dog",       name: "Canino Leal",     emoji: "🐶", description: "Compañero de aventuras", price: 400, category: "pet", owned: false },
+
+  // Titles
+  { id: "25", key: "alma",      name: "Alma Verde",       emoji: "💚", description: "Título inicial", price: 0, category: "title", owned: true },
+  { id: "26", key: "protector", name: "El Protector",     emoji: "🛡️", description: "Guardián del campus", price: 700, category: "title", owned: false },
+  { id: "27", key: "maestro",   name: "Eco Maestro",      emoji: "🎓", description: "Experto en ecología", price: 1000, category: "title", owned: false },
+  { id: "28", key: "guardia",   name: "Guardián Ecológico", emoji: "🌿", description: "Defensor activo de la naturaleza", price: 350, category: "title", owned: false },
+  { id: "29", key: "campeon",   name: "Campeón Verde",    emoji: "🏆", description: "Líder de la clasificación campus", price: 500, category: "title", owned: false },
+  { id: "30", key: "urbe_hero", name: "Héroe URBE",       emoji: "⚡", description: "Orgullo universitario", price: 750, category: "title", owned: false },
+  { id: "31", key: "sabio",     name: "Sabio Sostenible", emoji: "🦉", description: "Conocimiento ambiental ancestral", price: 900, category: "title", owned: false },
+  { id: "32", key: "leyenda",   name: "Leyenda Planeta",  emoji: "👑", description: "El máximo honor ecologista", price: 1200, category: "title", owned: false },
+  { id: "33", key: "reciclador",name: "Rey del Reciclaje",emoji: "♻️", description: "Maestro de las 3R", price: 600, category: "title", owned: false },
+  { id: "34", key: "hidro",     name: "Señor del Agua",   emoji: "💧", description: "Protector hídrico del campus", price: 650, category: "title", owned: false },
+];
+
+export function Shop() {
+  const [userXP, setUserXP] = useState(750);
+  const [activeTab, setActiveTab] = useState("pet");
+  const [items, setItems] = useState<ShopItem[]>(initialShopItems);
+
+  useEffect(() => {
+    async function loadShopData() {
+      try {
+        const unlockedList = getUnlockedItems(null);
+
+        if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("*")
+              .eq("id", user.id)
+              .single();
+
+            if (profile) {
+              let userPoints = profile.points;
+              if (userPoints === undefined || userPoints === null || userPoints === 0) {
+                userPoints = 1000;
+                await supabase.from("profiles").update({ points: 1000 }).eq("id", user.id);
+              }
+              setUserXP(userPoints);
+
+              const fullUnlocked = getUnlockedItems(profile.unlocked_pets, user.id);
+              setItems((prev) =>
+                prev.map((item) => ({
+                  ...item,
+                  owned: item.price === 0 || fullUnlocked.includes(item.key) || fullUnlocked.includes(item.id),
+                }))
+              );
+              return;
+            }
+          }
+        }
+
+        setItems((prev) =>
+          prev.map((item) => ({
+            ...item,
+            owned: item.price === 0 || unlockedList.includes(item.key) || unlockedList.includes(item.id),
+          }))
+        );
+      } catch (err) {
+        console.error("Error al cargar datos de la tienda desde Supabase:", err);
+      }
+    }
+    loadShopData();
+  }, []);
+
+  const handlePurchase = async (item: ShopItem) => {
     if (item.owned) {
       toast.info("Ya posees este artículo");
       return;
     }
 
     if (userXP < item.price) {
-      toast.error("No tienes suficiente XP");
+      toast.error(`Te faltan ${item.price - userXP} XP para comprar ${item.name}`);
       return;
     }
 
-    // Simulate purchase
+    const newBalance = userXP - item.price;
+    let userId: string | null = null;
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) userId = user.id;
+    }
+
+    const currentUnlockedList = addUnlockedItemLocally(item.key, userId);
+    const updatedUnlockedStr = currentUnlockedList.join(",");
+
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const updateData: any = {
+            points: newBalance,
+            unlocked_pets: updatedUnlockedStr,
+          };
+
+          if (item.category === "pet") {
+            updateData.equipped_pet = item.key;
+            setEquippedPetLocally(item.key, userId);
+          } else if (item.category === "title") {
+            updateData.equipped_title = item.key;
+            setEquippedTitleLocally(item.key, userId);
+          }
+
+          let { error } = await supabase
+            .from("profiles")
+            .update(updateData)
+            .eq("id", user.id);
+
+          if (error) {
+            console.warn("Intento de actualización completa falló en Supabase, reintentando guardar campos por separado...", error);
+            if (item.category === "title") {
+              await supabase.from("profiles").update({ equipped_title: item.key }).eq("id", user.id).catch(() => {});
+            } else if (item.category === "pet") {
+              await supabase.from("profiles").update({ equipped_pet: item.key }).eq("id", user.id).catch(() => {});
+            }
+            await supabase.from("profiles").update({ points: newBalance }).eq("id", user.id).catch(() => {});
+            await supabase.from("profiles").update({ unlocked_pets: updatedUnlockedStr }).eq("id", user.id).catch(() => {});
+          }
+        }
+      } catch (err) {
+        console.error("Error al realizar compra:", err);
+      }
+    }
+
+    try {
+      window.dispatchEvent(new Event("biocampus_items_updated"));
+    } catch (e) {}
+
+    setUserXP(newBalance);
     setItems((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, owned: true } : i))
+      prev.map((i) => (i.id === item.id || i.key === item.key ? { ...i, owned: true } : i))
     );
-    toast.success(`¡${item.name} comprado! 🎉`, {
-      description: `Se descontaron ${item.price} XP`,
+    triggerBadgeConfetti();
+    triggerHapticSuccess();
+    toast.success(`¡${item.name} desbloqueado con éxito! 🎉`, {
+      description: item.category === "pet" || item.category === "title"
+        ? `Se equipó ${item.name} automáticamente.`
+        : `Se descontaron ${item.price} XP de tu saldo.`,
     });
   };
+
 
   const getCategoryLabel = (category: string) => {
     switch (category) {

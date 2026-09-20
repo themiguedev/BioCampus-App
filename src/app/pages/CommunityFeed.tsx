@@ -2,9 +2,13 @@ import { useState } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { EmptyState } from "../components/EmptyState";
-import { motion } from "motion/react";
-import { CheckCircle2, Plus } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { CheckCircle2, Plus, X, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { supabase, cacheProfileLocally } from "../../lib/supabase";
+import { triggerBadgeConfetti } from "../../lib/confetti";
+import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
+import { playEcoActionSound } from "../../lib/audio";
 
 interface Report {
   id: string;
@@ -60,39 +64,129 @@ const INITIAL_REPORTS: Report[] = [
     timeAgo: "hace 1 h", category: "reciclar", xpReward: 50, validations: 21, validated: true,
     reactions: { leaf: 20, heart: 15, clap: 11 }, myReactions: { leaf: false, heart: false, clap: false },
   },
-  {
-    id: "5", author: "Laura Pérez", avatar: "🌺", role: "Estudiante · Medicina",
-    location: "Cafetería Principal", text: "Reporto que los contenedores de la cafetería están sin identificación. Propongo etiquetas con colores.",
-    timeAgo: "hace 2 h", category: "otro", xpReward: 20, validations: 9, validated: false,
-    reactions: { leaf: 6, heart: 4, clap: 1 }, myReactions: { leaf: false, heart: false, clap: false },
-  },
 ];
 
 export function CommunityFeed() {
   const [reports, setReports] = useState<Report[]>(INITIAL_REPORTS);
   const [totalXP, setTotalXP] = useState(0);
+  const [showModal, setShowModal] = useState(false);
 
-  const handleValidate = (id: string) => {
-    setReports((prev) => prev.map((r) => {
-      if (r.id === id && !r.validated) {
-        setTotalXP((xp) => xp + r.xpReward);
-        toast.success(`+${r.xpReward} XP ganados por validar`, { description: "¡Gracias por verificar esta acción ecológica!" });
-        return { ...r, validated: true, validations: r.validations + 1 };
+  // New report form state
+  const [newLocation, setNewLocation] = useState("");
+  const [newText, setNewText] = useState("");
+  const [newCategory, setNewCategory] = useState<"reciclar" | "regar" | "limpiar" | "otro">("reciclar");
+
+  const handleValidate = async (id: string) => {
+    const targetReport = reports.find((r) => r.id === id);
+    if (!targetReport || targetReport.validated) return;
+
+    triggerBadgeConfetti();
+    triggerHapticSuccess();
+    playEcoActionSound();
+
+    const xpEarned = targetReport.xpReward;
+    setTotalXP((xp) => xp + xpEarned);
+
+    setReports((prev) =>
+      prev.map((r) => {
+        if (r.id === id) {
+          return { ...r, validated: true, validations: r.validations + 1 };
+        }
+        return r;
+      })
+    );
+
+    // Sync XP with Supabase
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase.from("profiles").select("points").eq("id", user.id).single();
+          if (profile) {
+            const newPoints = (profile.points || 0) + xpEarned;
+            await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
+            cacheProfileLocally({ ...profile, points: newPoints }, user.id);
+          }
+        }
+      } catch (err) {
+        console.error("Error al actualizar puntos de comunidad en Supabase:", err);
       }
-      return r;
-    }));
+    }
+
+    toast.success(`+${xpEarned} XP ganados por validar 🎉`, {
+      description: "¡Gracias por verificar esta acción ecológica en URBE!",
+    });
   };
 
   const handleReact = (reportId: string, key: "leaf" | "heart" | "clap") => {
-    setReports((prev) => prev.map((r) => {
-      if (r.id !== reportId) return r;
-      const already = r.myReactions[key];
-      return {
-        ...r,
-        reactions: { ...r.reactions, [key]: r.reactions[key] + (already ? -1 : 1) },
-        myReactions: { ...r.myReactions, [key]: !already },
-      };
-    }));
+    triggerHapticImpact();
+    setReports((prev) =>
+      prev.map((r) => {
+        if (r.id !== reportId) return r;
+        const already = r.myReactions[key];
+        return {
+          ...r,
+          reactions: { ...r.reactions, [key]: r.reactions[key] + (already ? -1 : 1) },
+          myReactions: { ...r.myReactions, [key]: !already },
+        };
+      })
+    );
+  };
+
+  const handleCreateReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLocation.trim() || !newText.trim()) {
+      toast.error("Por favor completa la ubicación y la descripción");
+      return;
+    }
+
+    triggerBadgeConfetti();
+    triggerHapticSuccess();
+    playEcoActionSound();
+
+    const createdReport: Report = {
+      id: String(Date.now()),
+      author: "Tú (Estudiante URBE)",
+      avatar: "🦊",
+      role: "Estudiante · BioCampus",
+      location: newLocation.trim(),
+      text: newText.trim(),
+      timeAgo: "hace un momento",
+      category: newCategory,
+      xpReward: 20,
+      validations: 1,
+      validated: true,
+      reactions: { leaf: 1, heart: 1, clap: 0 },
+      myReactions: { leaf: true, heart: true, clap: false },
+    };
+
+    setReports([createdReport, ...reports]);
+    setTotalXP((xp) => xp + 20);
+
+    // Sync XP to Supabase
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase.from("profiles").select("points").eq("id", user.id).single();
+          if (profile) {
+            const newPoints = (profile.points || 0) + 20;
+            await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
+            cacheProfileLocally({ ...profile, points: newPoints }, user.id);
+          }
+        }
+      } catch (err) {
+        console.error("Error al publicar reporte en Supabase:", err);
+      }
+    }
+
+    toast.success("¡Reporte publicado con éxito! 🎉 (+20 XP)", {
+      description: "Tu acción ecológica ha sido publicada en el feed del campus.",
+    });
+
+    setNewLocation("");
+    setNewText("");
+    setShowModal(false);
   };
 
   return (
@@ -117,11 +211,17 @@ export function CommunityFeed() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <GlassCard className="p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#52b788] to-[#2d7a4f] flex items-center justify-center text-white text-xl flex-shrink-0">🐱</div>
-            <div className="flex-1 h-10 rounded-xl bg-white/50 dark:bg-white/10 px-4 flex items-center text-sm text-[#5a7a68] dark:text-[#8fcc9e] cursor-pointer hover:bg-white/70 dark:hover:bg-white/15 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#52b788] to-[#2d7a4f] flex items-center justify-center text-white text-xl flex-shrink-0">🦊</div>
+            <div
+              onClick={() => setShowModal(true)}
+              className="flex-1 h-10 rounded-xl bg-white/50 dark:bg-white/10 px-4 flex items-center text-sm text-[#5a7a68] dark:text-[#8fcc9e] cursor-pointer hover:bg-white/70 dark:hover:bg-white/15 transition-all"
+            >
               Reporta una acción ecológica...
             </div>
-            <button className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center shadow-lg text-white flex-shrink-0 active:scale-95 transition-transform">
+            <button
+              onClick={() => setShowModal(true)}
+              className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center shadow-lg text-white flex-shrink-0 active:scale-95 transition-transform"
+            >
               <Plus className="h-5 w-5" />
             </button>
           </div>
@@ -135,12 +235,12 @@ export function CommunityFeed() {
           title="El feed está vacío"
           body="Aún no hay reportes ecológicos. ¡Sé el primero en registrar una acción en el campus!"
           actionLabel="Crear reporte"
-          onAction={() => {}}
+          onAction={() => setShowModal(true)}
         />
       ) : (
         <div className="space-y-4">
           {reports.map((report, index) => {
-            const meta = CATEGORY_META[report.category];
+            const meta = CATEGORY_META[report.category] || CATEGORY_META.otro;
             return (
               <motion.div key={report.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 + index * 0.08 }}>
@@ -217,6 +317,80 @@ export function CommunityFeed() {
           })}
         </div>
       )}
+
+      {/* New Report Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={() => setShowModal(false)} />
+
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              className="relative w-full max-w-sm bg-white dark:bg-[#0f2e1f] rounded-3xl p-6 shadow-2xl border border-[#52b788]/30">
+              <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 p-1 rounded-full text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+
+              <h3 className="text-xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mb-4 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-[#52b788]" />
+                Publicar Reporte Ecológico
+              </h3>
+
+              <form onSubmit={handleCreateReport} className="space-y-4">
+                <div>
+                  <label className="text-xs font-bold text-[#5a7a68] dark:text-[#8fcc9e] block mb-1">Categoría</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(Object.keys(CATEGORY_META) as (keyof typeof CATEGORY_META)[]).map((cat) => (
+                      <button
+                        type="button"
+                        key={cat}
+                        onClick={() => setNewCategory(cat)}
+                        className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
+                          newCategory === cat
+                            ? "bg-[#52b788]/20 border-[#52b788] text-[#2d7a4f] dark:text-[#52b788]"
+                            : "border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300"
+                        }`}
+                      >
+                        <span>{CATEGORY_META[cat].emoji}</span>
+                        <span>{CATEGORY_META[cat].label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-[#5a7a68] dark:text-[#8fcc9e] block mb-1">Ubicación en URBE</label>
+                  <input
+                    type="text"
+                    placeholder="Ej: Bloque F, Cafetería Central..."
+                    value={newLocation}
+                    onChange={(e) => setNewLocation(e.target.value)}
+                    className="w-full p-3 rounded-xl border border-gray-200 dark:border-white/10 bg-white/50 dark:bg-white/5 text-sm text-[#0f2e1f] dark:text-[#d8f3dc] focus:outline-none focus:border-[#52b788]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-[#5a7a68] dark:text-[#8fcc9e] block mb-1">Descripción de la acción</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Describe la acción ecológica o reporte..."
+                    value={newText}
+                    onChange={(e) => setNewText(e.target.value)}
+                    className="w-full p-3 rounded-xl border border-gray-200 dark:border-white/10 bg-white/50 dark:bg-white/5 text-sm text-[#0f2e1f] dark:text-[#d8f3dc] focus:outline-none focus:border-[#52b788]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Publicar en la Comunidad (+20 XP)</span>
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router";
 import { Home, Users, QrCode, Trophy, User, Moon, Sun, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "./ui/button";
 import { SettingsPanel } from "./SettingsPanel";
 import { motion } from "motion/react";
+import { App as CapApp } from "@capacitor/app";
+import { toast } from "sonner";
+import { UPDATE_CHECK_URL, APP_VERSION_CODE, RemoteVersionInfo } from "../config/version";
+import { UpdateModal } from "./UpdateModal";
+import { BioCampusLogo } from "./BioCampusLogo";
 
 export function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<RemoteVersionInfo | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
 
   const navItems = [
     { icon: Home,    label: "Inicio",    path: "/app" },
@@ -25,36 +32,128 @@ export function MainLayout() {
     return location.pathname.startsWith(path);
   };
 
+  // Handle native Android back button and back gestures smoothly
+  useEffect(() => {
+    let lastBackPress = 0;
+
+    const handleBackButton = CapApp.addListener("backButton", () => {
+      // 1. If Settings drawer is open, close it first
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return;
+      }
+
+      // 2. If any open modal close button exists in DOM, trigger close
+      const modalClose = document.querySelector<HTMLButtonElement>("[data-modal-close]");
+      if (modalClose) {
+        modalClose.click();
+        return;
+      }
+
+      const currentPath = location.pathname;
+
+      // 3. If user is on the main Home screen (/app or /app/)
+      if (currentPath === "/app" || currentPath === "/app/") {
+        const now = Date.now();
+        if (now - lastBackPress < 2000) {
+          CapApp.exitApp();
+        } else {
+          lastBackPress = now;
+          toast("Presiona atrás de nuevo para salir 👋", { duration: 2000 });
+        }
+      } else {
+        // 4. On sub-pages: navigate back or return to /app (Inicio)
+        if (window.history.state && window.history.state.idx > 0) {
+          navigate(-1);
+        } else {
+          navigate("/app", { replace: true });
+        }
+      }
+    });
+
+    return () => {
+      handleBackButton.then((h) => h.remove());
+    };
+  }, [settingsOpen, navigate, location.pathname]);
+
+  // Check for app updates on mount
+  useEffect(() => {
+    async function checkForUpdates() {
+      try {
+        const res = await fetch(`${UPDATE_CHECK_URL}?t=${Date.now()}`);
+        if (!res.ok) return;
+        const data: RemoteVersionInfo = await res.json();
+        if (data && data.versionCode && data.versionCode > APP_VERSION_CODE) {
+          setUpdateInfo(data);
+          
+          const now = Date.now();
+          const lastPromptedTime = localStorage.getItem(`biocampus-update-prompted-${data.versionCode}`);
+          const dismissed = localStorage.getItem("biocampus-dismissed-update");
+          const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+          const recentlyPrompted = lastPromptedTime ? (now - parseInt(lastPromptedTime, 10) < ONE_DAY_MS) : false;
+
+          // Evitar que si el usuario sale al navegador y vuelve, la ventana se vuelva a mostrar
+          if (data.forceUpdate || (!recentlyPrompted && dismissed !== String(data.versionCode))) {
+            localStorage.setItem(`biocampus-update-prompted-${data.versionCode}`, String(now));
+            setShowUpdateModal(true);
+          }
+        }
+      } catch (err) {
+        console.log("No se pudo verificar la actualización:", err);
+      }
+    }
+    checkForUpdates();
+
+    const handleCustomUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<RemoteVersionInfo>).detail;
+      if (detail) {
+        setUpdateInfo(detail);
+        setShowUpdateModal(true);
+      }
+    };
+    window.addEventListener("biocampus:trigger-update", handleCustomUpdate);
+    return () => window.removeEventListener("biocampus:trigger-update", handleCustomUpdate);
+  }, []);
+
   return (
     <>
       <div className="min-h-screen bg-gradient-to-br from-[#f0fdf4] via-[#d8f3dc] to-[#b7e4c7] dark:from-[#081a11] dark:via-[#0f2e1f] dark:to-[#163f28]">
         <div className="max-w-md mx-auto min-h-screen flex flex-col relative">
 
-          {/* Header — theme toggle + settings gear */}
-          <div className="p-4 flex justify-end gap-2">
-            {/* Dark / Light toggle */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="rounded-full backdrop-blur-xl bg-white/50 dark:bg-white/10 hover:bg-white/70 dark:hover:bg-white/20 transition-colors"
-            >
-              {theme === "dark"
-                ? <Sun  className="h-5 w-5 text-[#ffd700]" />
-                : <Moon className="h-5 w-5 text-[#2d7a4f]" />}
-            </Button>
+          {/* Header — Brand identity + theme toggle + settings gear */}
+          <div className="px-4 pt-3 pb-2 flex items-center justify-between">
+            <div className="flex items-center gap-2.5 cursor-pointer select-none" onClick={() => navigate("/app")}>
+              <BioCampusLogo size={36} idPrefix="header-logo" />
+              <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-[#2d7a4f] to-[#52b788] dark:from-[#52b788] dark:to-[#8fcc9e] bg-clip-text text-transparent">
+                BioCampus
+              </span>
+            </div>
 
-            {/* Settings gear */}
-            <motion.div whileTap={{ rotate: 45, scale: 0.9 }} transition={{ duration: 0.2 }}>
+            <div className="flex items-center gap-2">
+              {/* Dark / Light toggle */}
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setSettingsOpen(true)}
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                 className="rounded-full backdrop-blur-xl bg-white/50 dark:bg-white/10 hover:bg-white/70 dark:hover:bg-white/20 transition-colors"
               >
-                <Settings className="h-5 w-5 text-[#2d7a4f] dark:text-[#52b788]" />
+                {theme === "dark"
+                  ? <Sun  className="h-5 w-5 text-[#ffd700]" />
+                  : <Moon className="h-5 w-5 text-[#2d7a4f]" />}
               </Button>
-            </motion.div>
+
+              {/* Settings gear */}
+              <motion.div whileTap={{ rotate: 45, scale: 0.9 }} transition={{ duration: 0.2 }}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSettingsOpen(true)}
+                  className="rounded-full backdrop-blur-xl bg-white/50 dark:bg-white/10 hover:bg-white/70 dark:hover:bg-white/20 transition-colors"
+                >
+                  <Settings className="h-5 w-5 text-[#2d7a4f] dark:text-[#52b788]" />
+                </Button>
+              </motion.div>
+            </div>
           </div>
 
           {/* Main content */}
@@ -131,6 +230,13 @@ export function MainLayout() {
           <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
       </div>
+
+      {/* App Update Modal */}
+      <UpdateModal
+        open={showUpdateModal}
+        onClose={() => setShowUpdateModal(false)}
+        updateInfo={updateInfo}
+      />
     </>
   );
 }
