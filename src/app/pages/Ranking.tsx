@@ -322,6 +322,7 @@ export function Ranking() {
           const { data, error } = await supabase
             .from("profiles")
             .select("*")
+            .order("points", { ascending: false })
             .limit(50);
 
           if (!error && data && data.length > 0) {
@@ -394,7 +395,7 @@ export function Ranking() {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-5 pb-12">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Clasificación 🏆</h1>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Usuarios registrados en BioCampus URBE</p>

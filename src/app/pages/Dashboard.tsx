@@ -174,6 +174,11 @@ export function Dashboard() {
           localStorage.setItem("biocampus_last_celebrated_level", String(loadedLevel));
         }
 
+        // Sincronizar nivel en profiles de Supabase si está desactualizado
+        if (user && profile && profile.level !== loadedLevel) {
+          supabase.from("profiles").update({ level: loadedLevel }).eq("id", user.id).then(() => {}).catch(() => {});
+        }
+
         // Marcar carga inicial concluida para permitir futuras celebraciones en vivo
         initialLoadDoneRef.current = true;
 
@@ -234,7 +239,8 @@ export function Dashboard() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from("profiles").update({ points: newBalance }).eq("id", user.id);
+        const nextLevel = Math.max(1, Math.floor(getLifetimeXp(user.id, newBalance) / 100));
+        await supabase.from("profiles").update({ points: newBalance, level: nextLevel }).eq("id", user.id);
       }
     } catch (e) {
       console.error("Error actualizando recompensa diaria en Supabase:", e);
@@ -260,7 +266,8 @@ export function Dashboard() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from("profiles").update({ points: newBalance }).eq("id", user.id);
+        const nextLevel = Math.max(1, Math.floor(getLifetimeXp(user.id, newBalance) / 100));
+        await supabase.from("profiles").update({ points: newBalance, level: nextLevel }).eq("id", user.id);
       }
     } catch (e) {
       console.error("Error guardando misión en Supabase:", e);

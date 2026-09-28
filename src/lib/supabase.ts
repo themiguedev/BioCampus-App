@@ -143,11 +143,13 @@ export function getLifetimeXp(userId?: string | null, currentPoints: number = 0)
       }
     }
 
-    // 3. Verificar récord global en dispositivo
-    const globalStored = localStorage.getItem("biocampus_lifetime_xp_global");
-    if (globalStored) {
-      const val = parseInt(globalStored, 10);
-      if (!isNaN(val) && val > highest) highest = val;
+    // 3. Verificar récord global en dispositivo SOLO si no hay userId
+    if (!userId) {
+      const globalStored = localStorage.getItem("biocampus_lifetime_xp_global");
+      if (globalStored) {
+        const val = parseInt(globalStored, 10);
+        if (!isNaN(val) && val > highest) highest = val;
+      }
     }
   } catch (e) {}
 

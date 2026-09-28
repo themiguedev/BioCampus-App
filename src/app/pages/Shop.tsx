@@ -143,33 +143,24 @@ export function Shop() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const updateData: any = {
-            points: newBalance,
-            unlocked_pets: updatedUnlockedStr,
-          };
-
           if (item.category === "pet") {
-            updateData.equipped_pet = item.key;
             setEquippedPetLocally(item.key, userId);
           } else if (item.category === "title") {
-            updateData.equipped_title = item.key;
             setEquippedTitleLocally(item.key, userId);
           }
 
-          let { error } = await supabase
+          const updatePayload: Record<string, any> = { points: newBalance };
+          if (item.category === "pet") {
+            updatePayload.equipped_pet = item.key;
+          }
+
+          const { error } = await supabase
             .from("profiles")
-            .update(updateData)
+            .update(updatePayload)
             .eq("id", user.id);
 
           if (error) {
-            console.warn("Intento de actualización completa falló en Supabase, reintentando guardar campos por separado...", error);
-            if (item.category === "title") {
-              await supabase.from("profiles").update({ equipped_title: item.key }).eq("id", user.id).catch(() => {});
-            } else if (item.category === "pet") {
-              await supabase.from("profiles").update({ equipped_pet: item.key }).eq("id", user.id).catch(() => {});
-            }
-            await supabase.from("profiles").update({ points: newBalance }).eq("id", user.id).catch(() => {});
-            await supabase.from("profiles").update({ unlocked_pets: updatedUnlockedStr }).eq("id", user.id).catch(() => {});
+            console.warn("Error al guardar compra en Supabase:", error);
           }
         }
       } catch (err) {

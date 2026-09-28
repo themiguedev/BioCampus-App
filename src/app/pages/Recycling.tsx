@@ -43,6 +43,19 @@ function getTodayKey() {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 }
 
+function formatRelativeTime(dateStr?: string): string {
+  if (!dateStr) return "Recientemente";
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / (1000 * 60));
+  if (mins < 1) return "Ahora";
+  if (mins < 60) return `Hace ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `Hace ${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Ayer";
+  return `Hace ${days} días`;
+}
+
 export function Recycling() {
   const [selectedType, setSelectedType] = useState<WasteType | null>(null);
   const [showGuide, setShowGuide] = useState<boolean>(true);
@@ -60,7 +73,26 @@ export function Recycling() {
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
         try {
           const { data: { user } } = await supabase.auth.getUser();
-          if (user) uid = user.id;
+          if (user) {
+            uid = user.id;
+            const { data: logs } = await supabase
+              .from("recycling_logs")
+              .select("id, material_type, points_earned, created_at")
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false })
+              .limit(10);
+
+            if (logs && logs.length > 0) {
+              setHistory(
+                logs.map((log) => ({
+                  id: log.id,
+                  type: (log.material_type || "plastic") as WasteType,
+                  xp: log.points_earned || 50,
+                  date: formatRelativeTime(log.created_at),
+                }))
+              );
+            }
+          }
         } catch (e) {}
       }
       setUserId(uid);
@@ -91,16 +123,19 @@ export function Recycling() {
       colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"],
     });
 
+    let insertedLogId = Date.now().toString();
     if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await supabase.from("recycling_logs").insert({
+          const { data: logRes } = await supabase.from("recycling_logs").insert({
             user_id: user.id,
             material_type: selectedType,
             weight_kg: 0.5,
             points_earned: found.xp,
-          });
+          }).select("id").single();
+
+          if (logRes?.id) insertedLogId = logRes.id;
 
           const { data: profile } = await supabase
             .from("profiles")
@@ -136,7 +171,7 @@ export function Recycling() {
         : `Has completado el límite diario (${MAX_DAILY_RECYCLE}/${MAX_DAILY_RECYCLE}). ¡Excelente trabajo!`,
     });
 
-    setHistory([{ id: Date.now().toString(), type: selectedType, xp: found.xp, date: "Ahora" }, ...history]);
+    setHistory((prev) => [{ id: insertedLogId, type: selectedType, xp: found.xp, date: "Ahora" }, ...prev]);
     setSelectedType(null);
   };
 
