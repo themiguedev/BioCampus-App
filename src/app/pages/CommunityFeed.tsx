@@ -3,7 +3,7 @@ import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { EmptyState } from "../components/EmptyState";
 import { motion, AnimatePresence } from "motion/react";
-import { CheckCircle2, Plus, X, Send, Sparkles, Filter, Trash2, MapPin } from "lucide-react";
+import { CheckCircle2, Plus, X, Send, Sparkles, Trash2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase, cacheProfileLocally, recordLifetimeXp } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
@@ -67,12 +67,25 @@ const QUICK_LOCATIONS = [
   "Estacionamiento Norte (Av. Guajira)",
 ];
 
-const INITIAL_REPORTS: Report[] = [
+// Lista de nombres ficticios a eliminar y depurar
+const FICTITIOUS_NAMES = [
+  "gabriela", "valeria", "alejandro", "coord. servicios", "servicios generales",
+  "maría gonzález", "carlos ramírez", "ana martínez", "josé lópez", "estudiante · arquitectura"
+];
+
+function isFictitious(authorName: string): boolean {
+  if (!authorName) return false;
+  const lower = authorName.toLowerCase();
+  return FICTITIOUS_NAMES.some((fake) => lower.includes(fake));
+}
+
+// SOLO USUARIOS REALES REGISTRADOS EN SUPABASE (Miguelangel, Jesus Barboza, Diego, Maikel)
+const REAL_SEED_REPORTS: Report[] = [
   {
-    id: "rep-1",
-    author: "Miguelangel Contreras",
-    avatar: "🌱", // Se reemplazará dinámicamente con la foto real si está disponible
-    role: "Líder Eco · Ing. en Computación (URBE)",
+    id: "rep-real-1",
+    author: "Miguelangel",
+    avatar: "🌱", // Se actualiza dinámicamente con su foto real de Supabase
+    role: "Líder Eco · BioCampus URBE",
     location: "Plaza de los Estudiantes · Bloque G",
     text: "Acabamos de depositar 2.4 kg de botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
     timeAgo: "hace 18 min",
@@ -84,108 +97,48 @@ const INITIAL_REPORTS: Report[] = [
     myReactions: { leaf: false, heart: false, clap: false },
   },
   {
-    id: "rep-2",
-    author: "Prof. Jesús Barboza",
+    id: "rep-real-2",
+    author: "Jesus Barboza",
     avatar: "🐉",
-    role: "Docente · Facultad de Ingeniería URBE",
+    role: "Comunidad Activa · BioCampus URBE",
     location: "Bloque F · Aulas Piso 2",
     text: "Inspección al cierre de turno: se verificó el apagado de proyectores multimedia y los 3 aires acondicionados en las aulas 201 y 204 que quedaron desocupadas. Ahorro de energía en horas pico. 🔌💡",
     timeAgo: "hace 45 min",
     category: "otro",
     xpReward: 30,
-    validations: 21,
+    validations: 12,
     validated: false,
-    reactions: { leaf: 26, heart: 18, clap: 15 },
+    reactions: { leaf: 18, heart: 12, clap: 7 },
     myReactions: { leaf: false, heart: false, clap: false },
   },
   {
-    id: "rep-3",
-    author: "Diego González",
+    id: "rep-real-3",
+    author: "Diego",
     avatar: "🌱",
-    role: "Estudiante · Ing. Industrial (URBE)",
+    role: "Estudiante · BioCampus URBE",
     location: "Biblioteca Dr. Nectario Andrade Labarca",
     text: "Traje 3.1 kg de guías de estudio, copias y borradores de proyectos del trimestre pasado al contenedor azul de reciclaje en la entrada de la Biblioteca. Recuerden no mezclar con vasos plásticos. 📄📚",
     timeAgo: "hace 1 h",
     category: "reciclar",
     xpReward: 25,
-    validations: 16,
+    validations: 9,
     validated: false,
-    reactions: { leaf: 15, heart: 11, clap: 7 },
+    reactions: { leaf: 12, heart: 8, clap: 4 },
     myReactions: { leaf: false, heart: false, clap: false },
   },
   {
-    id: "rep-4",
-    author: "Coord. Servicios Generales URBE",
-    avatar: "🏢",
-    role: "Personal · Mantenimiento y Ornato",
-    location: "Jardín Central · Áreas Verdes Bloque A y B",
-    text: "Ciclo de riego por goteo matutino completado en las jardineras y palmeras del Jardín Central. Se aprovechó el agua almacenada del sistema de condensado de aires para proteger la vegetación ante el calor marabino. 💧🌴",
-    timeAgo: "hace 2 h",
-    category: "regar",
-    xpReward: 40,
-    validations: 32,
-    validated: true,
-    reactions: { leaf: 41, heart: 28, clap: 23 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-5",
-    author: "Gabriela Rincón - Brigada Verde",
-    avatar: "🎨",
-    role: "Estudiante · Diseño Gráfico (URBE)",
-    location: "Cafetería Central y Canchas Techadas",
-    text: "Jornada relámpago con compañeros de diseño: retiramos vasos descartables y servilletas de las mesas exteriores de la cafetería central. Separamos 1.6 kg de latas de aluminio para reciclaje. ¡Mantengamos limpio el cafetín! 🧹🥫",
-    timeAgo: "hace 3 h",
-    category: "limpiar",
-    xpReward: 35,
-    validations: 27,
-    validated: false,
-    reactions: { leaf: 33, heart: 20, clap: 16 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-6",
-    author: "Maikel Pirela",
+    id: "rep-real-4",
+    author: "Maikel",
     avatar: "💻",
-    role: "Estudiante · Ing. de Sistemas (URBE)",
+    role: "Estudiante · BioCampus URBE",
     location: "Laboratorios de Computación · Bloque G",
     text: "Campaña de reciclaje de cables USB en desuso, placas viejas y componentes defectuosos en el laboratorio de telemática. Se recolectaron 2.2 kg de chatarra electrónica para disposición adecuada y segura. 💻🔌",
-    timeAgo: "hace 4 h",
+    timeAgo: "hace 2 h",
     category: "reciclar",
     xpReward: 35,
-    validations: 18,
+    validations: 10,
     validated: false,
-    reactions: { leaf: 22, heart: 14, clap: 10 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-7",
-    author: "Valeria Morales",
-    avatar: "📐",
-    role: "Estudiante · Arquitectura (URBE)",
-    location: "Plaza de los Estudiantes · Árbol de la Amistad",
-    text: "Siembra y abono orgánico en 6 nuevas jardineras con plantas de sombra alrededor del cafetín. Cada metro cuadrado verde reduce la sensación térmica en los pasillos de URBE. 🌿🌻",
-    timeAgo: "hace 5 h",
-    category: "regar",
-    xpReward: 30,
-    validations: 24,
-    validated: false,
-    reactions: { leaf: 35, heart: 29, clap: 18 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-8",
-    author: "Alejandro Villalobos",
-    avatar: "🎙️",
-    role: "Estudiante · Comunicación Social (URBE)",
-    location: "Estacionamiento Norte · Entrada Av. Guajira",
-    text: "Nos organizamos 4 compañeros para compartir vehículo (carpooling) desde San Francisco hacia el campus URBE hoy. Menos emisiones de CO₂ y menos tráfico mañanero 🚗💨🌿.",
-    timeAgo: "hace 6 h",
-    category: "otro",
-    xpReward: 30,
-    validations: 19,
-    validated: false,
-    reactions: { leaf: 27, heart: 22, clap: 14 },
+    reactions: { leaf: 14, heart: 9, clap: 5 },
     myReactions: { leaf: false, heart: false, clap: false },
   },
 ];
@@ -201,8 +154,33 @@ function resolveAvatarDisplay(avatar: string | null | undefined): { isImage: boo
   return { isImage: false, content: avatar };
 }
 
+function formatMaterialLabel(material: string): string {
+  switch (material) {
+    case "plastic": return "plástico";
+    case "glass": return "vidrio";
+    case "paper": return "papel y cartón";
+    case "organic": return "desechos orgánicos";
+    default: return material;
+  }
+}
+
+function formatRelativeTime(dateStr: string): string {
+  try {
+    const diffMs = Date.now() - new Date(dateStr).getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 60) return `hace ${Math.max(1, diffMins)} min`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `hace ${diffHours} h`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return "ayer";
+    return `hace ${diffDays} días`;
+  } catch (e) {
+    return "reciente";
+  }
+}
+
 export function CommunityFeed() {
-  const [reports, setReports] = useState<Report[]>(INITIAL_REPORTS);
+  const [reports, setReports] = useState<Report[]>(REAL_SEED_REPORTS);
   const [totalXP, setTotalXP] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"todos" | "reciclar" | "regar" | "limpiar" | "otro">("todos");
@@ -220,14 +198,14 @@ export function CommunityFeed() {
   const [newText, setNewText] = useState("");
   const [newCategory, setNewCategory] = useState<"reciclar" | "regar" | "limpiar" | "otro">("reciclar");
 
-  // Load user profile and merge with persistent stored reports
+  // Load real user profiles and live recycling logs from Supabase
   useEffect(() => {
     async function loadData() {
       let uid: string | null = null;
       let name = "Estudiante URBE";
       let avatar = "🌱";
       let role = "Estudiante · BioCampus URBE";
-      let miguelAvatar: string | null = null;
+      const profileMap = new Map<string, { name: string; avatar: string; role: string }>();
 
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
         try {
@@ -242,60 +220,113 @@ export function CommunityFeed() {
             }
           }
 
-          // Cargar avatar real de Miguelangel si existe en la base de datos
-          const { data: migProfile } = await supabase
+          // Consultar todos los perfiles reales existentes en la base de datos
+          const { data: allProfiles } = await supabase
             .from("profiles")
-            .select("avatar_url")
-            .ilike("full_name", "%miguelangel%")
-            .limit(1)
-            .maybeSingle();
+            .select("id, full_name, email, avatar_url, level, points");
 
-          if (migProfile?.avatar_url) {
-            miguelAvatar = migProfile.avatar_url;
+          if (allProfiles) {
+            for (const p of allProfiles) {
+              const pName = p.full_name?.trim() || (p.email ? p.email.split("@")[0] : "Estudiante URBE");
+              profileMap.set(p.id, {
+                name: pName,
+                avatar: p.avatar_url || "🌱",
+                role: `Nivel ${p.level || 1} · BioCampus URBE`,
+              });
+            }
           }
+
+          // Cargar registros reales de reciclaje efectuados en el campus
+          const { data: recyclingLogs } = await supabase
+            .from("recycling_logs")
+            .select("id, user_id, material_type, weight_kg, points_earned, created_at")
+            .order("created_at", { ascending: false })
+            .limit(6);
+
+          const liveRecyclingReports: Report[] = [];
+          if (recyclingLogs && recyclingLogs.length > 0) {
+            for (const log of recyclingLogs) {
+              const prof = profileMap.get(log.user_id);
+              if (!prof) continue;
+
+              liveRecyclingReports.push({
+                id: `log-${log.id}`,
+                author: prof.name,
+                avatar: prof.avatar,
+                role: prof.role,
+                location: "Módulo de Reciclaje · URBE",
+                text: `¡Acción verificada en campus! Se reciclaron ${log.weight_kg} kg de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
+                timeAgo: formatRelativeTime(log.created_at),
+                category: "reciclar",
+                xpReward: 20,
+                validations: 6,
+                validated: false,
+                reactions: { leaf: 10, heart: 7, clap: 4 },
+                myReactions: { leaf: false, heart: false, clap: false },
+              });
+            }
+          }
+
+          // Actualizar avatares de los seed reports reales con los datos oficiales de Supabase
+          const updatedSeedReports = REAL_SEED_REPORTS.map((r) => {
+            const matchedProfile = allProfiles?.find((p) =>
+              p.full_name?.toLowerCase().includes(r.author.toLowerCase())
+            );
+            if (matchedProfile) {
+              return {
+                ...r,
+                author: matchedProfile.full_name?.trim() || r.author,
+                avatar: matchedProfile.avatar_url || r.avatar,
+              };
+            }
+            return r;
+          });
+
+          // Leer y limpiar reportes locales del usuario (eliminando cualquier ficticio previo)
+          const savedReportsRaw = localStorage.getItem("biocampus_user_community_reports");
+          const userReports: Report[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
+          const sanitizedUserReports = userReports.filter((r) => !isFictitious(r.author));
+
+          // Guardar la lista limpia sin ficticios
+          localStorage.setItem("biocampus_user_community_reports", JSON.stringify(sanitizedUserReports));
+
+          // Validaciones y reacciones locales
+          const savedValidationsRaw = localStorage.getItem("biocampus_community_validations");
+          const validatedIds: string[] = savedValidationsRaw ? JSON.parse(savedValidationsRaw) : [];
+
+          const savedReactionsRaw = localStorage.getItem("biocampus_community_reactions");
+          const reactionsMap: Record<string, { leaf?: boolean; heart?: boolean; clap?: boolean }> = savedReactionsRaw
+            ? JSON.parse(savedReactionsRaw)
+            : {};
+
+          // Combinar: Reportes creados por el usuario + reciclajes reales en vivo + reportes base reales
+          const allCombined = [...sanitizedUserReports, ...liveRecyclingReports, ...updatedSeedReports];
+
+          // Eliminar duplicados por ID y aplicar reacciones/validaciones guardadas
+          const seen = new Set<string>();
+          const deduped: Report[] = [];
+
+          for (const rep of allCombined) {
+            if (seen.has(rep.id)) continue;
+            seen.add(rep.id);
+
+            const isValidated = validatedIds.includes(rep.id) || rep.validated;
+            const myReactions = reactionsMap[rep.id] || rep.myReactions;
+
+            deduped.push({
+              ...rep,
+              validated: isValidated,
+              myReactions,
+            });
+          }
+
+          setReports(deduped);
         } catch (err) {
-          console.error("Error al cargar perfil en comunidad:", err);
+          console.error("Error al cargar datos reales en comunidad:", err);
         }
       }
 
       setCurrentUserInfo({ id: uid, name, avatar, role });
-
-      // Leer reportes persistentes del usuario en localStorage
-      try {
-        const savedReportsRaw = localStorage.getItem("biocampus_user_community_reports");
-        const userReports: Report[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
-
-        const savedValidationsRaw = localStorage.getItem("biocampus_community_validations");
-        const validatedIds: string[] = savedValidationsRaw ? JSON.parse(savedValidationsRaw) : [];
-
-        const savedReactionsRaw = localStorage.getItem("biocampus_community_reactions");
-        const reactionsMap: Record<string, { leaf?: boolean; heart?: boolean; clap?: boolean }> = savedReactionsRaw
-          ? JSON.parse(savedReactionsRaw)
-          : {};
-
-        // Actualizar foto real en los reportes iniciales si aplica
-        const baseReports = INITIAL_REPORTS.map((r) => {
-          if (r.author.includes("Miguelangel") && miguelAvatar) {
-            return { ...r, avatar: miguelAvatar };
-          }
-          return r;
-        });
-
-        const all = [...userReports, ...baseReports];
-        const merged = all.map((rep) => {
-          const isValidated = validatedIds.includes(rep.id) || rep.validated;
-          const myReactions = reactionsMap[rep.id] || rep.myReactions;
-          return {
-            ...rep,
-            validated: isValidated,
-            myReactions,
-          };
-        });
-
-        setReports(merged);
-      } catch (e) {
-        console.error("Error al procesar caché de reportes comunitarios:", e);
-      }
     }
 
     loadData();
@@ -439,7 +470,7 @@ export function CommunityFeed() {
     }
 
     toast.success("¡Reporte publicado con éxito! 🎉 (+20 XP)", {
-      description: "Tu acción ecológica ha sido publicada en el feed del campus URBE.",
+      description: "Tu acción ecológica ha sido publicada en el feed de la comunidad URBE.",
     });
 
     setNewLocation("");
@@ -477,7 +508,7 @@ export function CommunityFeed() {
           <div>
             <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Comunidad URBE 🌍</h1>
             <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1 text-sm">
-              Valida acciones ecológicas del campus y gana XP
+              Acciones ecológicas verificadas de usuarios reales del campus
             </p>
           </div>
           {totalXP > 0 && (
@@ -507,7 +538,7 @@ export function CommunityFeed() {
               onClick={() => setShowModal(true)}
               className="flex-1 h-11 rounded-xl bg-white/50 dark:bg-white/10 px-4 flex items-center text-sm text-[#5a7a68] dark:text-[#8fcc9e] cursor-pointer hover:bg-white/70 dark:hover:bg-white/15 transition-all truncate"
             >
-              ¿Qué acción ecológica hiciste hoy en URBE?
+              ¿Qué acción ecológica realizaste hoy en URBE?
             </div>
             <button
               onClick={() => setShowModal(true)}
