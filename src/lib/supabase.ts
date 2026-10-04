@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Reemplazar estas variables con la URL y la Key pública de Supabase
+// Configuración de Supabase cargada desde variables de entorno seguras
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "YOUR_SUPABASE_URL";
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "YOUR_SUPABASE_ANON_KEY";
 
