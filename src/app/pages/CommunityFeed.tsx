@@ -9,6 +9,7 @@ import { supabase, cacheProfileLocally, recordLifetimeXp } from "../../lib/supab
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { playEcoActionSound } from "../../lib/audio";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 interface Report {
   id: string;
@@ -87,7 +88,7 @@ const REAL_SEED_REPORTS: Report[] = [
     avatar: "🌱", // Se actualiza dinámicamente con su foto real de Supabase
     role: "Líder Eco · BioCampus URBE",
     location: "Plaza de los Estudiantes · Bloque G",
-    text: "Acabamos de depositar 2.4 kg de botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
+    text: "Acabamos de depositar botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
     timeAgo: "hace 18 min",
     category: "reciclar",
     xpReward: 35,
@@ -117,7 +118,7 @@ const REAL_SEED_REPORTS: Report[] = [
     avatar: "🌱",
     role: "Estudiante · BioCampus URBE",
     location: "Biblioteca Dr. Nectario Andrade Labarca",
-    text: "Traje 3.1 kg de guías de estudio, copias y borradores de proyectos del trimestre pasado al contenedor azul de reciclaje en la entrada de la Biblioteca. Recuerden no mezclar con vasos plásticos. 📄📚",
+    text: "Traje guías de estudio, copias y borradores de proyectos del trimestre pasado al contenedor azul de reciclaje en la entrada de la Biblioteca. Recuerden no mezclar con vasos plásticos. 📄📚",
     timeAgo: "hace 1 h",
     category: "reciclar",
     xpReward: 25,
@@ -132,7 +133,7 @@ const REAL_SEED_REPORTS: Report[] = [
     avatar: "💻",
     role: "Estudiante · BioCampus URBE",
     location: "Laboratorios de Computación · Bloque G",
-    text: "Campaña de reciclaje de cables USB en desuso, placas viejas y componentes defectuosos en el laboratorio de telemática. Se recolectaron 2.2 kg de chatarra electrónica para disposición adecuada y segura. 💻🔌",
+    text: "Campaña de reciclaje de cables USB en desuso, placas viejas y componentes defectuosos en el laboratorio de telemática. Se recolectó chatarra electrónica para disposición adecuada y segura. 💻🔌",
     timeAgo: "hace 2 h",
     category: "reciclar",
     xpReward: 35,
@@ -159,7 +160,7 @@ function formatMaterialLabel(material: string): string {
     case "plastic": return "plástico";
     case "glass": return "vidrio";
     case "paper": return "papel y cartón";
-    case "organic": return "desechos orgánicos";
+    case "organic": return "residuos orgánicos";
     default: return material;
   }
 }
@@ -255,7 +256,7 @@ export function CommunityFeed() {
                 avatar: prof.avatar,
                 role: prof.role,
                 location: "Módulo de Reciclaje · URBE",
-                text: `¡Acción verificada en campus! Se reciclaron ${log.weight_kg} kg de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
+                text: `¡Acción verificada en campus! Se registró una cantidad reciclada de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
                 timeAgo: formatRelativeTime(log.created_at),
                 category: "reciclar",
                 xpReward: 20,
@@ -506,7 +507,16 @@ export function CommunityFeed() {
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Comunidad URBE 🌍</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Comunidad URBE 🌍</h1>
+              <EcoTooltip
+                title="Feed Ecológico Comunitario"
+                position="bottom"
+                align="start"
+                icon="info"
+                content="Comparte tus acciones verdes en el campus (+20 XP) y valida los reportes de otros compañeros (+5 XP). ¡Juntos construimos una URBE más limpia y sustentable!"
+              />
+            </div>
             <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1 text-sm">
               Acciones ecológicas verificadas de usuarios reales del campus
             </p>
@@ -811,7 +821,7 @@ export function CommunityFeed() {
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="Ej: Depositamos 2 kg de botellas plásticas en el módulo de reciclaje..."
+                    placeholder="Ej: Depositamos botellas plásticas en el módulo de reciclaje..."
                     value={newText}
                     onChange={(e) => setNewText(e.target.value)}
                     className="w-full p-3 rounded-xl border border-gray-200 dark:border-white/10 bg-white/50 dark:bg-white/5 text-sm text-[#0f2e1f] dark:text-[#d8f3dc] focus:outline-none focus:border-[#52b788]"

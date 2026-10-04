@@ -1,6 +1,7 @@
 import { GlassCard } from "../components/GlassCard";
 import { MapPin, TreePine, Thermometer } from "lucide-react";
 import { motion } from "motion/react";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 interface Route {
   id: string;
@@ -70,9 +71,18 @@ export function ShadedRoutes() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-          Rutas Sombreadas 🌳
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+            Rutas Sombreadas 🌳
+          </h1>
+          <EcoTooltip
+            title="Senderos Peatonales Bioclimáticos"
+            position="bottom"
+            align="start"
+            icon="info"
+            content="Caminos peatonales dentro de URBE que aprovechan la vegetación y copas de árboles para reducir la radiación solar y la sensación térmica en Maracaibo."
+          />
+        </div>
         <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
           Camina bajo la sombra de los árboles
         </p>
@@ -80,18 +90,27 @@ export function ShadedRoutes() {
 
       {/* Temperature Info */}
       <GlassCard className="p-4 bg-gradient-to-r from-[#f59e0b]/10 to-[#d97706]/10">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] flex items-center justify-center">
-            <Thermometer className="h-6 w-6 text-white" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] flex items-center justify-center shrink-0">
+              <Thermometer className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+                Temperatura en Maracaibo
+              </h3>
+              <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                32°C - Usa las rutas sombreadas
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-              Temperatura en Maracaibo
-            </h3>
-            <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
-              32°C - Usa las rutas sombreadas
-            </p>
-          </div>
+          <EcoTooltip
+            title="Confort Térmico en el Campus"
+            position="bottom"
+            align="end"
+            icon="help"
+            content="Bajo las copas de árboles densas, la sensación térmica puede ser hasta 4°C a 6°C menor en comparación con el asfalto o concreto a pleno sol."
+          />
         </div>
       </GlassCard>
 

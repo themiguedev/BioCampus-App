@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 type ActionType = "water" | "clean";
 
@@ -136,15 +137,33 @@ export function GreenAreas() {
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Áreas Verdes 🌳</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Áreas Verdes 🌳</h1>
+            <EcoTooltip
+              title="Cuidado de Áreas Verdes"
+              position="bottom"
+              align="start"
+              icon="info"
+              content="Realiza acciones de mantenimiento como regar jardines (+60 XP) o limpiar zonas verdes (+80 XP) en URBE. Existe un límite diario de 3 acciones para fomentar el cuidado constante."
+            />
+          </div>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Cuida las zonas verdes del campus</p>
         </div>
-        <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
-          isLimitReached
-            ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-            : "bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border-[#52b788]/30"
-        }`}>
-          Diario: {dailyCount}/{MAX_DAILY_GREEN}
+        <div className="flex items-center gap-1.5">
+          <EcoTooltip
+            title="Límite Diario de Acciones"
+            position="bottom"
+            align="end"
+            icon="help"
+            content={`Puedes registrar hasta ${MAX_DAILY_GREEN} acciones ecológicas por día en jardines y áreas verdes. Al medianoche se reinicia tu cupo diario.`}
+          />
+          <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+            isLimitReached
+              ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
+              : "bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border-[#52b788]/30"
+          }`}>
+            Diario: {dailyCount}/{MAX_DAILY_GREEN}
+          </div>
         </div>
       </motion.div>
 

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally, recordLifetimeXp } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 interface ShopItem {
   id: string;
@@ -256,9 +257,18 @@ export function Shop() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-          Tienda 🛍️
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+            Tienda 🛍️
+          </h1>
+          <EcoTooltip
+            title="Tienda de Cosméticos Ecológicos"
+            position="bottom"
+            align="start"
+            icon="info"
+            content="Canjea tus EcoPuntos por avatares de animales, mascotas animadas que te acompañan por la app y títulos de prestigio ecológico."
+          />
+        </div>
         <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
           Personaliza tu perfil
         </p>
@@ -268,9 +278,19 @@ export function Shop() {
       <GlassCard className="p-6 bg-gradient-to-br from-[#2d7a4f]/10 to-[#52b788]/10">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mb-1">
-              Tu saldo canjeable
-            </p>
+            <div className="flex items-center gap-1.5 mb-1">
+              <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                Tu saldo canjeable
+              </p>
+              <EcoTooltip
+                title="EcoPuntos vs Nivel XP"
+                position="bottom"
+                align="start"
+                icon="help"
+                size={15}
+                content="Los EcoPuntos son tu saldo gastable en la tienda. Tu Nivel y puesto en el Ranking se calculan con tus puntos de por vida (Lifetime XP), por lo que comprar cosméticos ¡nunca te bajará de nivel ni de ranking!"
+              />
+            </div>
             <div className="flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-[#ffd700]" />
               <h2 className="text-3xl font-bold text-[#2d7a4f] dark:text-[#52b788]">

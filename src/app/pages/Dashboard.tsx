@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { useNavigate } from "react-router";
-import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, QrCode, Flame, Target, CheckCircle2, ChevronRight, Gift, CloudRain } from "lucide-react";
+import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, Camera, Flame, Target, CheckCircle2, ChevronRight, Gift, CloudRain } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase, updateDailyStreak, getDailyStreak, getCachedProfileLocally, cacheProfileLocally, getLifetimeXp, recordLifetimeXp, addLifetimeXp } from "../../lib/supabase";
 import { triggerHapticSelection, triggerHapticImpact, triggerHapticSuccess } from "../../lib/haptics";
@@ -11,6 +11,8 @@ import { DailyRewardModal } from "../components/DailyRewardModal";
 import { getQuestProgress, isQuestClaimed, setQuestClaimed } from "../../lib/quests";
 import { toast } from "sonner";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { GreenMetricCard } from "../components/GreenMetricCard";
+import { PersonalStatsCharts } from "../components/PersonalStatsCharts";
 import { checkAndNotifyWeatherConditions, getCampusWeather, WeatherData } from "../../lib/weather";
 
 const container = {
@@ -29,7 +31,7 @@ const modules = [
   { icon: Recycle,    title: "Recicla",      description: "Registra tu reciclaje",  path: "/app/recycling",   gradient: "from-[#52b788] to-[#2d7a4f]" },
   { icon: Trees,      title: "Áreas Verdes", description: "Cuida las plantas",      path: "/app/green-areas", gradient: "from-[#8fcc9e] to-[#52b788]" },
   { icon: Users,      title: "Comunidad",    description: "Valida reportes",        path: "/app/community",   gradient: "from-[#60b4d0] to-[#2d7a8a]" },
-  { icon: QrCode,     title: "Check-in",     description: "Marca tu presencia",     path: "/app/checkin",     gradient: "from-[#2d7a4f] to-[#163f28]" },
+  { icon: Camera,     title: "Check-in Bloques", description: "Foto y presencia",   path: "/app/checkin",     gradient: "from-[#2d7a4f] to-[#163f28]" },
   { icon: Trophy,     title: "Ranking",      description: "Ve tu posición",         path: "/app/ranking",     gradient: "from-[#ffd700] to-[#cd7f32]" },
   { icon: ShoppingBag,title: "Tienda",       description: "Compra cosméticos",      path: "/app/shop",        gradient: "from-[#52b788] to-[#2d7a4f]" },
   { icon: CloudRain,  title: "Clima Campus", description: "Pronóstico y alertas",   path: "/app/weather",     gradient: "from-[#3b82f6] to-[#1d4ed8]" },
@@ -301,6 +303,7 @@ export function Dashboard() {
           <EcoTooltip
             title="Racha Diaria"
             position="bottom"
+            align="end"
             icon="info"
             content="Ingresa cada día a BioCampus para mantener viva tu llama. ¡En el día 7 desbloqueas un súper bono de +150 XP!"
           />
@@ -450,6 +453,9 @@ export function Dashboard() {
         </GlassCard>
       </motion.div>
 
+      {/* 🌿 URBE en UI GreenMetric Widget Informativo */}
+      <GreenMetricCard />
+
       {/* 🎯 Weekly Quests Section */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
@@ -580,35 +586,18 @@ export function Dashboard() {
         })}
       </motion.div>
 
-      {/* Quick Stats */}
+      {/* Gráficas de Estadísticas Personales (X: Día, Y: Cantidad) */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.85 }}
       >
-        <GlassCard className="p-6">
-          <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mb-4">Estadísticas Personales</h3>
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-[#2d7a4f] dark:text-[#52b788]">
-                <CountUp to={Math.round(userKg)} /> kg
-              </div>
-              <div className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">Reciclado</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-[#2d7a4f] dark:text-[#52b788]">
-                <CountUp to={streak} /> días
-              </div>
-              <div className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">Racha Activa</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-[#2d7a4f] dark:text-[#52b788]">
-                <CountUp to={userPoints} /> XP
-              </div>
-              <div className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">Puntos Totales</div>
-            </div>
-          </div>
-        </GlassCard>
+        <PersonalStatsCharts
+          userKg={userKg}
+          streak={streak}
+          userPoints={userPoints}
+          userId={userId}
+        />
       </motion.div>
 
       {/* Level Up Celebration Modal */}

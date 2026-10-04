@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
-import { QRScannerModal } from "../components/QRScannerModal";
-import { motion } from "motion/react";
-import { QrCode, MapPin, CheckCircle2, Clock } from "lucide-react";
+import { BlockRecognitionModal } from "../components/BlockRecognitionModal";
+import { motion, AnimatePresence } from "motion/react";
+import { Camera, MapPin, CheckCircle2, Clock, Sparkles, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
@@ -37,7 +37,7 @@ const initialZones: Zone[] = [
     id: "bloque-g",
     name: "Bloque G",
     emoji: "🔬",
-    description: "Laboratorios de Ciencias",
+    description: "Laboratorios de Ciencias e Ingeniería",
     xpReward: 35,
     gradient: "from-[#52b788] to-[#8fcc9e]",
     checkedIn: true,
@@ -59,7 +59,7 @@ const initialZones: Zone[] = [
     id: "jardin-central",
     name: "Jardín Central",
     emoji: "🌳",
-    description: "Área verde principal",
+    description: "Área verde principal y caminerías",
     xpReward: 50,
     gradient: "from-[#1f5a38] to-[#2d7a4f]",
     checkedIn: false,
@@ -70,7 +70,7 @@ const initialZones: Zone[] = [
     id: "cafeteria",
     name: "Cafetería Principal",
     emoji: "☕",
-    description: "Zona de alimentación y descanso",
+    description: "Zona de descanso y alimentación",
     xpReward: 20,
     gradient: "from-[#cd7f32] to-[#e5a55d]",
     checkedIn: false,
@@ -92,42 +92,22 @@ const initialZones: Zone[] = [
 
 export function ZonesCheckIn() {
   const [zones, setZones] = useState<Zone[]>(initialZones);
-  const [showQR, setShowQR] = useState<string | null>(null);
+  const [recognitionModal, setRecognitionModal] = useState<{
+    isOpen: boolean;
+    zoneId: string | null;
+  }>({
+    isOpen: false,
+    zoneId: null,
+  });
 
-  const handleCheckIn = async (inputCodeOrId: string) => {
-    const isBioCampusCode = inputCodeOrId.startsWith("BIOCAMPUS:") || zones.some((z) => z.id === inputCodeOrId);
-    if (!isBioCampusCode) {
-      toast.error("❌ Código QR no válido", {
-        description: "Por favor escanea un código QR de BioCampus URBE.",
-      });
-      setShowQR(null);
-      return;
-    }
+  const handleCheckIn = async (zoneId: string) => {
+    const targetZone = zones.find((z) => z.id === zoneId);
 
-    const cleanId = inputCodeOrId.replace("BIOCAMPUS:ZONE:", "").replace("BIOCAMPUS:RECYCLE:", "").replace("BIOCAMPUS:GREEN:", "").trim();
-    const expectedZone = zones.find((z) => z.id === showQR);
-    const scannedZone = zones.find((z) => z.id === cleanId || z.id === inputCodeOrId);
-
-    if (expectedZone && scannedZone && scannedZone.id !== expectedZone.id) {
-      toast.error(`❌ QR equivocado`, {
-        description: `Escaneaste el QR de "${scannedZone.name}", pero estabas en "${expectedZone.name}".`,
-      });
-      setShowQR(null);
-      return;
-    }
-
-    if (expectedZone && !scannedZone) {
-      toast.error("❌ Código QR no corresponde a esta zona", {
-        description: `El código escaneado no es válido para ${expectedZone.name}.`,
-      });
-      setShowQR(null);
-      return;
-    }
-
-    const targetZone = scannedZone || expectedZone;
     if (!targetZone) {
-      toast.error("❌ Zona no encontrada.");
-      setShowQR(null);
+      toast.error("❌ Zona no identificada.", {
+        description: "Intenta tomar una nueva foto a la fachada del bloque.",
+      });
+      setRecognitionModal({ isOpen: false, zoneId: null });
       return;
     }
 
@@ -135,7 +115,7 @@ export function ZonesCheckIn() {
       toast.info(`ℹ️ Ya realizaste el check-in en ${targetZone.name}`, {
         description: "Vuelve a intentarlo cuando expire el tiempo de espera.",
       });
-      setShowQR(null);
+      setRecognitionModal({ isOpen: false, zoneId: null });
       return;
     }
 
@@ -166,19 +146,22 @@ export function ZonesCheckIn() {
       prev.map((z) => {
         if (z.id === targetZone.id && !z.checkedIn) {
           incrementQuestProgress("checkin");
-          toast.success(`¡Check-in exitoso en ${targetZone.name}! 🎉`, {
-            description: `Acreditados +${targetZone.xpReward} XP por estar presente en el campus.`,
+          toast.success(`¡${targetZone.name} reconocido con éxito! 🎉`, {
+            description: `Se han acreditado +${targetZone.xpReward} XP por tu presencia ecológica en el campus.`,
           });
           return { ...z, checkedIn: true, cooldownMinutes: 60 };
         }
         return z;
       })
     );
-    setShowQR(null);
+
+    setRecognitionModal({ isOpen: false, zoneId: null });
   };
 
-
   const totalCheckIns = zones.filter((z) => z.checkedIn).length;
+  const targetZone = recognitionModal.zoneId
+    ? zones.find((z) => z.id === recognitionModal.zoneId)
+    : null;
 
   return (
     <div className="space-y-5">
@@ -186,21 +169,22 @@ export function ZonesCheckIn() {
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-            Zonas del Campus 📍
+            Zonas y Bloques 📍
           </h1>
           <EcoTooltip
-            title="Check-in por QR en URBE"
+            title="Reconocimiento Visual de Bloques"
             position="bottom"
+            align="start"
             icon="info"
-            content="Encuentra y escanea los códigos QR ubicados en los distintos bloques y áreas verdes de la universidad para sumar puntos XP por tu visita ecológica."
+            content="Toma una foto a la fachada o letrero de cualquier bloque universitario de URBE. El modelo de visión artificial identificará el edificio y registrará tu check-in ecológico."
           />
         </div>
         <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
-          Haz check-in para ganar XP por presencia
+          Toma una foto al bloque para que la IA lo reconozca y marque tu presencia
         </p>
       </motion.div>
 
-      {/* Progress summary */}
+      {/* Progress summary card */}
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -209,7 +193,7 @@ export function ZonesCheckIn() {
         <GlassCard className="p-5 bg-gradient-to-br from-[#2d7a4f]/10 to-[#52b788]/10">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">Zonas visitadas hoy</p>
+              <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">Bloques visitados hoy</p>
               <p className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mt-0.5">
                 {totalCheckIns}{" "}
                 <span className="text-base font-normal text-[#5a7a68] dark:text-[#8fcc9e]">
@@ -226,6 +210,7 @@ export function ZonesCheckIn() {
                       ? "bg-[#52b788] shadow-sm shadow-[#52b788]/50"
                       : "bg-[#d8f3dc] dark:bg-[#163f28]"
                   }`}
+                  title={`${z.name}: ${z.checkedIn ? "Visitado" : "Pendiente"}`}
                 />
               ))}
             </div>
@@ -233,15 +218,48 @@ export function ZonesCheckIn() {
         </GlassCard>
       </motion.div>
 
-      {/* QR Scanner Modal with live camera */}
-      {showQR && (
-        <QRScannerModal
-          zoneId={showQR}
-          zoneName={zones.find((z) => z.id === showQR)?.name}
-          onScanSuccess={(decodedText) => handleCheckIn(decodedText)}
-          onClose={() => setShowQR(null)}
-        />
-      )}
+      {/* Action banner: Tomar foto libre con IA */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+      >
+        <button
+          onClick={() => setRecognitionModal({ isOpen: true, zoneId: null })}
+          className="w-full p-4 rounded-2xl bg-gradient-to-r from-[#2d7a4f] via-[#388e5d] to-[#52b788] text-white shadow-lg shadow-[#2d7a4f]/25 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3.5 text-left">
+            <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0 group-hover:bg-white/30 transition">
+              <Camera className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 font-bold text-base leading-tight">
+                Tomar Foto al Bloque
+                <Sparkles className="w-4 h-4 text-[#ffd700]" />
+              </div>
+              <p className="text-xs text-white/80 mt-0.5">
+                La cámara reconocerá automáticamente el edificio
+              </p>
+            </div>
+          </div>
+          <div className="hidden sm:flex px-3 py-1.5 rounded-lg bg-white/20 text-xs font-semibold backdrop-blur-sm">
+            Escanear Fachada
+          </div>
+        </button>
+      </motion.div>
+
+      {/* Modal de Reconocimiento por Foto IA */}
+      <AnimatePresence>
+        {recognitionModal.isOpen && (
+          <BlockRecognitionModal
+            targetZoneId={recognitionModal.zoneId}
+            targetZoneName={targetZone?.name}
+            zones={zones}
+            onRecognizeSuccess={(zoneId) => handleCheckIn(zoneId)}
+            onClose={() => setRecognitionModal({ isOpen: false, zoneId: null })}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Zone cards grid */}
       <div className="grid grid-cols-1 gap-4">
@@ -253,8 +271,8 @@ export function ZonesCheckIn() {
             transition={{ delay: 0.2 + index * 0.07 }}
           >
             <GlassCard
-              className={`p-5 ${
-                zone.checkedIn ? "opacity-75" : ""
+              className={`p-5 transition-opacity ${
+                zone.checkedIn ? "opacity-80" : ""
               }`}
             >
               <div className="flex items-center gap-4">
@@ -282,7 +300,7 @@ export function ZonesCheckIn() {
                     <span className="font-bold text-[#ffd700]">+{zone.xpReward} XP</span>
                     <span className="flex items-center gap-1">
                       <MapPin className="h-3 w-3" />
-                      {zone.activeUsers} activos
+                      {zone.activeUsers} en el campus
                     </span>
                     {zone.checkedIn && zone.cooldownMinutes && (
                       <span className="flex items-center gap-1 text-[#52b788]">
@@ -300,19 +318,22 @@ export function ZonesCheckIn() {
                       <div className="w-10 h-10 rounded-xl bg-[#52b788]/20 flex items-center justify-center">
                         <CheckCircle2 className="h-5 w-5 text-[#52b788]" />
                       </div>
-                      <span className="text-[9px] text-[#52b788] font-semibold">Listo</span>
+                      <span className="text-[9px] text-[#52b788] font-semibold">Marcado</span>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-1">
                       <ActionBtn
                         variant="primary"
-                        onClick={() => setShowQR(zone.id)}
-                        className="px-3 py-2 text-xs"
+                        onClick={() =>
+                          setRecognitionModal({ isOpen: true, zoneId: zone.id })
+                        }
+                        className="px-3 py-2 text-xs flex items-center gap-1.5"
+                        title="Tomar foto a este bloque"
                       >
-                        <QrCode className="h-4 w-4" />
+                        <Camera className="h-4 w-4" />
                       </ActionBtn>
                       <span className="text-[9px] text-[#5a7a68] dark:text-[#8fcc9e]">
-                        Check-in
+                        Foto
                       </span>
                     </div>
                   )}

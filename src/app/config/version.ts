@@ -1,5 +1,5 @@
-export const APP_VERSION = "1.0.3";
-export const APP_VERSION_CODE = 2609302104;
+export const APP_VERSION = "1.0.4";
+export const APP_VERSION_CODE = 2610032015;
 export const UPDATE_CHECK_URL = "https://raw.githubusercontent.com/themiguedev/biocampus-download/main/version.json";
 export const DOWNLOAD_PAGE_URL = "https://themiguedev.github.io/biocampus-download/";
 export const DIRECT_APK_URL = "https://themiguedev.github.io/biocampus-download/BioCampus-Latest.apk";

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router";
-import { Home, Users, QrCode, Trophy, User, Moon, Sun, Settings } from "lucide-react";
+import { Home, Users, Camera, Trophy, User, Moon, Sun, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "./ui/button";
 import { SettingsPanel } from "./SettingsPanel";
@@ -22,7 +22,7 @@ export function MainLayout() {
   const navItems = [
     { icon: Home,    label: "Inicio",    path: "/app" },
     { icon: Users,   label: "Comunidad", path: "/app/community" },
-    { icon: QrCode,  label: "Check-in",  path: "/app/checkin", central: true },
+    { icon: Camera,  label: "Check-in",  path: "/app/checkin", central: true },
     { icon: Trophy,  label: "Ranking",   path: "/app/ranking" },
     { icon: User,    label: "Perfil",    path: "/app/profile" },
   ];

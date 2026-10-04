@@ -18,7 +18,7 @@ const SLIDES = [
     emoji: "♻️",
     gradient: "from-[#1f5a38] to-[#2d7a4f]",
     title: "Actúa por el Campus",
-    body: "Recicla desechos, riega plantas, limpia zonas verdes y haz check-in en diferentes áreas. Cada acción suma XP y te acerca al siguiente nivel.",
+    body: "Recicla materiales, riega plantas, limpia zonas verdes y haz check-in en diferentes áreas. Cada acción suma XP y te acerca al siguiente nivel.",
     cta: "Siguiente",
   },
   {

@@ -15,6 +15,7 @@ import { supabase, getUnlockedItems, getEquippedTitle, setEquippedTitleLocally, 
 import { triggerHapticSuccess, triggerHapticImpact, triggerHapticSelection } from "../../lib/haptics";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { playSuccessSound } from "../../lib/audio";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 // ── Catalogue ─────────────────────────────────────────────────────────────
 const ALL_AVATARS = {
@@ -241,7 +242,7 @@ export function Profile() {
 
 
   const stats = [
-    { label: "Kg Reciclados",   value: `${userKg} kg`, icon: Leaf },
+    { label: "Cantidad Reciclada", value: `${Math.round(userKg)}`, icon: Leaf },
     { label: "Plantas Regadas", value: 67,            icon: Droplets },
     { label: "XP Total",        value: `${lifetimeXP} XP`, icon: Sparkles },
     { label: "Racha",           value: "12 días",     icon: Trophy },
@@ -422,7 +423,16 @@ export function Profile() {
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Mi Perfil</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Mi Perfil</h1>
+              <EcoTooltip
+                title="Identidad Ecológica y Progreso"
+                position="bottom"
+                align="start"
+                icon="info"
+                content="Aquí puedes personalizar tu foto de perfil o avatar, equipar tu mascota compañera, seleccionar tu título honorífico y consultar tu historial de insignias."
+              />
+            </div>
             <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Tu identidad ecológica</p>
           </div>
         </motion.div>
@@ -661,7 +671,17 @@ export function Profile() {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.72 }}>
           <GlassCard className="p-6">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Insignias y Logros</h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Insignias y Logros</h3>
+                <EcoTooltip
+                  title="Insignias Ecológicas"
+                  position="top"
+                  align="start"
+                  icon="info"
+                  size={15}
+                  content="Desbloqueas insignias conmemorativas al alcanzar hitos: tu primer reciclaje, rutas sombreadas, validaciones comunitarias y nivel de maestría."
+                />
+              </div>
               <span className="text-xs text-[#52b788] font-bold">5 / 6 Desbloqueados</span>
             </div>
             <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mb-4">Toca cualquier insignia para celebrar tu logro y ver detalles.</p>
@@ -963,8 +983,8 @@ export function Profile() {
                 <p className="text-[9px] text-[#8fcc9e] uppercase font-bold">XP Total</p>
               </div>
               <div>
-                <p className="text-base font-extrabold text-[#52b788]">{userKg} kg</p>
-                <p className="text-[9px] text-[#8fcc9e] uppercase font-bold">Reciclado</p>
+                <p className="text-base font-extrabold text-[#52b788]">{Math.round(userKg)}</p>
+                <p className="text-[9px] text-[#8fcc9e] uppercase font-bold">Cantidad Reciclada</p>
               </div>
             </div>
 
@@ -984,7 +1004,7 @@ export function Profile() {
               onClick={() => {
                 triggerHapticSuccess();
                 navigator.clipboard.writeText(
-                  `🌱 ¡Soy ${displayName} en BioCampus URBE! He reciclado ${userKg}kg de desechos y alcanzado ${userPoints}XP (Nivel ${Math.max(
+                  `🌱 ¡Soy ${displayName} en BioCampus URBE! Mi cantidad reciclada es de ${Math.round(userKg)} en el campus y he alcanzado ${userPoints}XP (Nivel ${Math.max(
                     1,
                     Math.floor(userPoints / 100)
                   )}). ¡Únete a cuidar nuestro campus!`

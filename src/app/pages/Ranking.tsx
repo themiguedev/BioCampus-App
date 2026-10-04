@@ -6,6 +6,7 @@ import { Trophy, X, Leaf, Droplets, Sparkles, Swords } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase, getEquippedPet, getEquippedTitle, getLifetimeXp, recordAllUsersLifetimeXp } from "../../lib/supabase";
 import { DuelModal } from "../components/DuelModal";
+import { EcoTooltip } from "../components/EcoTooltip";
 
 interface User {
   id: string;
@@ -397,7 +398,18 @@ export function Ranking() {
     <>
       <div className="space-y-5 pb-12">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Clasificación 🏆</h1>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Clasificación 🏆</h1>
+              <EcoTooltip
+                title="Clasificación y Duelos Eco"
+                position="bottom"
+                align="start"
+                icon="info"
+                content="Tu puesto se calcula a partir de tus puntos XP históricos acumulados. Puedes tocar a cualquier estudiante para ver su perfil completo o retarlo a un Duelo Eco de 24h para ganar +50 XP."
+              />
+            </div>
+          </div>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Usuarios registrados en BioCampus URBE</p>
         </motion.div>
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/EmptyState";
-import { Droplet, FileText, Wine, Apple, Sparkles, ShieldAlert, BookOpen, ChevronDown, ChevronUp, MapPin, Info } from "lucide-react";
+import { Droplet, FileText, Wine, Apple, Sparkles, ShieldAlert, BookOpen, ChevronDown, ChevronUp, MapPin, Info, Map } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -10,6 +10,8 @@ import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { RecyclingMapModal } from "../components/RecyclingMapModal";
+import { RecyclingChartsSection } from "../components/RecyclingChartsSection";
 
 type WasteType = "plastic" | "paper" | "glass" | "organic";
 
@@ -59,7 +61,12 @@ function formatRelativeTime(dateStr?: string): string {
 export function Recycling() {
   const [selectedType, setSelectedType] = useState<WasteType | null>(null);
   const [showGuide, setShowGuide] = useState<boolean>(true);
+  const [showMapModal, setShowMapModal] = useState<boolean>(false);
   const [userId, setUserId] = useState<string>("guest");
+  const [userName, setUserName] = useState<string>("Estudiante URBE");
+  const [userEmail, setUserEmail] = useState<string>("estudiante@urbe.edu.ve");
+  const [userLevel, setUserLevel] = useState<number>(1);
+  const [streak, setStreak] = useState<number>(3);
   const [dailyCount, setDailyCount] = useState<number>(0);
   const [history, setHistory] = useState<RecyclingAction[]>([
     { id: "1", type: "plastic", xp: 50, date: "Hace 2 horas" },
@@ -75,12 +82,26 @@ export function Recycling() {
           const { data: { user } } = await supabase.auth.getUser();
           if (user) {
             uid = user.id;
+            if (user.email) setUserEmail(user.email);
+            
+            const { data: prof } = await supabase
+              .from("profiles")
+              .select("full_name, email, level, points")
+              .eq("id", user.id)
+              .single();
+
+            if (prof) {
+              if (prof.full_name) setUserName(prof.full_name);
+              if (prof.email) setUserEmail(prof.email);
+              if (prof.level) setUserLevel(prof.level);
+            }
+
             const { data: logs } = await supabase
               .from("recycling_logs")
               .select("id, material_type, points_earned, created_at")
               .eq("user_id", user.id)
               .order("created_at", { ascending: false })
-              .limit(10);
+              .limit(50);
 
             if (logs && logs.length > 0) {
               setHistory(
@@ -89,6 +110,7 @@ export function Recycling() {
                   type: (log.material_type || "plastic") as WasteType,
                   xp: log.points_earned || 50,
                   date: formatRelativeTime(log.created_at),
+                  rawDate: log.created_at,
                 }))
               );
             }
@@ -183,14 +205,15 @@ export function Recycling() {
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Reciclaje ♻️</h1>
-          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Selecciona el tipo de desecho</p>
+          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Selecciona el tipo de material</p>
         </div>
         <div className="flex items-center gap-1.5">
           <EcoTooltip
             title="Límite y Puntos de Reciclaje"
             position="bottom"
+            align="end"
             icon="info"
-            content={`Puedes registrar hasta ${MAX_DAILY_RECYCLE} desechos diarios en los contenedores correspondientes de URBE. Cada tipo otorga puntos XP y aporta al ranking ecológico.`}
+            content={`Puedes registrar hasta ${MAX_DAILY_RECYCLE} reciclajes diarios en los contenedores correspondientes de URBE. Cada tipo otorga puntos XP y aporta al ranking ecológico.`}
           />
           <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
             isLimitReached
@@ -209,7 +232,7 @@ export function Recycling() {
             <div className="flex items-center gap-3 text-amber-700 dark:text-amber-300">
               <ShieldAlert className="h-5 w-5 flex-shrink-0" />
               <p className="text-xs font-medium">
-                Has alcanzado el límite máximo diario ({MAX_DAILY_RECYCLE} reciclajes). Podrás registrar más desechos mañana. ¡Gracias por contribuir!
+                Has alcanzado el límite máximo diario ({MAX_DAILY_RECYCLE} reciclajes). Podrás registrar más materiales mañana. ¡Gracias por contribuir!
               </p>
             </div>
           </GlassCard>
@@ -274,6 +297,41 @@ export function Recycling() {
         </motion.div>
       </motion.div>
 
+      {/* Botón Acceso Rápido al Croquis del Campus */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.51 }}
+      >
+        <button
+          type="button"
+          onClick={() => setShowMapModal(true)}
+          className="w-full p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-[#2d7a4f]/15 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/20 border-2 border-[#52b788]/40 dark:border-[#52b788]/30 flex items-center justify-between gap-3 text-left transition-all shadow-sm group active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform shrink-0">
+              <Map className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-[#0f2e1f] dark:text-[#d8f3dc] text-sm sm:text-base leading-tight">
+                  Croquis de Puntos de Reciclaje
+                </span>
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#2d7a4f] text-white shrink-0">
+                  Campus URBE
+                </span>
+              </div>
+              <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mt-0.5">
+                Ver mapa con los puntos y contenedores resaltados
+              </p>
+            </div>
+          </div>
+          <div className="px-3 py-2 rounded-xl bg-[#2d7a4f] text-white font-bold text-xs flex items-center gap-1 shrink-0 shadow-sm group-hover:bg-[#1f5a38] transition-colors">
+            <span>Abrir mapa 🗺️</span>
+          </div>
+        </button>
+      </motion.div>
+
       {/* Guía de Puntos de Reciclaje Universitarios */}
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.52 }}>
         <GlassCard className="p-5 border-[#52b788]/30 overflow-hidden">
@@ -310,8 +368,17 @@ export function Recycling() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 flex items-start gap-2">
                     <span className="font-bold text-[#52b788] bg-[#52b788]/20 px-2 py-0.5 rounded-full">1</span>
-                    <div>
-                      <p className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Localiza el punto</p>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <p className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Localiza el punto</p>
+                        <button
+                          type="button"
+                          onClick={() => setShowMapModal(true)}
+                          className="text-[10px] font-bold text-[#2d7a4f] dark:text-[#52b788] hover:underline flex items-center gap-1 bg-[#52b788]/15 px-2 py-0.5 rounded-full"
+                        >
+                          <Map className="h-3 w-3" /> Ver croquis 🗺️
+                        </button>
+                      </div>
                       <p className="text-[#5a7a68] dark:text-[#8fcc9e] text-[11px]">Encuentra los contenedores en Biblioteca, Cafetería o Bloques A/B/C.</p>
                     </div>
                   </div>
@@ -418,58 +485,34 @@ export function Recycling() {
         </GlassCard>
       </motion.div>
 
-      {/* History */}
-      <div>
-        <motion.h2
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.55 }}
-          className="text-xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mb-4"
-        >
-          Historial Reciente
-        </motion.h2>
-        {history.length === 0 ? (
-          <EmptyState
-            emoji="♻️"
-            title="Sin reciclajes registrados"
-            body="Selecciona un tipo de desecho arriba y regístralo para empezar a ganar XP."
-          />
-        ) : (
-        <div className="space-y-3">
-          {history.map((action, i) => {
-            const details = wasteTypes.find((t) => t.type === action.type);
-            return (
-              <motion.div
-                key={action.id}
-                initial={{ opacity: 0, x: -22 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.6 + i * 0.08, type: "spring", stiffness: 200 }}
-              >
-                <GlassCard className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="text-3xl">{details?.emoji}</span>
-                      <div>
-                        <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">{details?.label}</h3>
-                        <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">{action.date}</p>
-                      </div>
-                    </div>
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.65 + i * 0.08, type: "spring" }}
-                      className="font-bold text-[#2d7a4f] dark:text-[#52b788]"
-                    >
-                      +{action.xp} XP
-                    </motion.div>
-                  </div>
-                </GlassCard>
-              </motion.div>
-            );
-          })}
-        </div>
-        )}
-      </div>
+      {/* Gráficas de Reciclaje (X = Día, Y = Cantidad) y Botón para Generar Reporte PDF */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.55 }}
+      >
+        <RecyclingChartsSection
+          history={history}
+          userId={userId}
+          userName={userName}
+          userEmail={userEmail}
+          userLevel={userLevel}
+          streak={streak}
+        />
+      </motion.div>
+
+      {/* Modal Interactivo de Croquis del Campus URBE */}
+      <RecyclingMapModal
+        open={showMapModal}
+        onClose={() => setShowMapModal(false)}
+        onSelectWasteType={(type) => {
+          setSelectedType(type);
+          const typeName = type === "plastic" ? "Plástico 🧴" : type === "paper" ? "Papel 📄" : type === "glass" ? "Vidrio 🫙" : "Orgánico 🍎";
+          toast.success(`Seleccionaste ${typeName}`, {
+            description: "Ahora presiona 'Registrar Reciclaje' para confirmar tu aporte.",
+          });
+        }}
+      />
     </div>
   );
 }

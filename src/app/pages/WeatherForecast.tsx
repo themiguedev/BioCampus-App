@@ -96,6 +96,7 @@ export function WeatherForecast() {
               <EcoTooltip
                 title="Monitoreo Bioclimático URBE"
                 position="bottom"
+                align="start"
                 icon="info"
                 content="Estación meteorológica y predicción bioclimática en tiempo real para el campus universitario de URBE en Maracaibo."
               />
