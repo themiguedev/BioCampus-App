@@ -29,6 +29,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
+import { Capacitor } from "@capacitor/core";
 import { triggerHapticSelection, triggerHapticSuccess } from "../../lib/haptics";
 import {
   generateRecyclingPdfReport,
@@ -258,9 +259,15 @@ export function RecyclingChartsSection({
         colors: ["#2d7a4f", "#52b788", "#2563eb", "#d97706"],
       });
 
-      toast.success("¡Reporte generado con éxito! 📄🎉", {
-        description: "Tu documento PDF ha sido descargado con las gráficas diarias y totales.",
-      });
+      const isNative = Capacitor.isNativePlatform();
+      toast.success(
+        isNative ? "¡Reporte descargado en tu teléfono! 📄🎉" : "¡Reporte generado con éxito! 📄🎉",
+        {
+          description: isNative
+            ? "El documento se guardó en tus Documentos y se abrió para compartir o guardar en Descargas."
+            : "Tu documento PDF ha sido descargado con las gráficas diarias y totales.",
+        }
+      );
     } catch (err) {
       console.error("Error al generar PDF de reciclaje:", err);
       toast.error("Error al generar reporte PDF", {

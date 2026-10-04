@@ -1,4 +1,8 @@
 import jsPDF from "jspdf";
+import { Capacitor } from "@capacitor/core";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { LocalNotifications } from "@capacitor/local-notifications";
 
 export interface RecyclingDayData {
   day: string;
@@ -465,9 +469,78 @@ export async function generateRecyclingPdfReport(params: RecyclingReportParams):
   // Pie de página 2
   drawFooter(doc, 2, 2, reportCode);
 
-  // Descarga del documento
+  // Descarga y almacenamiento del documento
   const fileName = `Reporte_Reciclaje_BioCampus_${today.toISOString().slice(0, 10)}.pdf`;
+
+  // 1. Si se ejecuta en el teléfono móvil (Android / Capacitor nativo)
+  if (Capacitor.isNativePlatform()) {
+    try {
+      // Extraer datos base64 puros del documento generado
+      const dataUri = doc.output("datauristring");
+      const base64Data = dataUri.includes(",") ? dataUri.split(",")[1] : dataUri;
+
+      // Guardar el archivo en el directorio Documents del dispositivo móvil
+      const writeResult = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+
+      console.log("PDF guardado con éxito en el teléfono:", writeResult.uri);
+
+      // Notificación nativa en la barra superior de Android
+      try {
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id: Math.floor(Math.random() * 10000) + 5000,
+              title: "📄 Reporte de Reciclaje Descargado",
+              body: `${fileName} se ha guardado en tus Documentos.`,
+              schedule: { at: new Date(Date.now() + 200) },
+            },
+          ],
+        });
+      } catch (notifErr) {
+        console.log("Notificación local omitida:", notifErr);
+      }
+
+      // Desplegar diálogo del sistema Android para abrir con lector PDF o guardar en Descargas/Drive
+      try {
+        await Share.share({
+          title: "Reporte de Reciclaje BioCampus URBE",
+          text: `Reporte oficial de reciclaje UI GreenMetric (${fileName})`,
+          url: writeResult.uri,
+          dialogTitle: "Descargar o Abrir Reporte PDF",
+        });
+      } catch (shareErr) {
+        console.log("Diálogo nativo de compartir finalizado:", shareErr);
+      }
+
+      return;
+    } catch (nativeErr) {
+      console.warn("Fallo en guardado nativo, ejecutando fallback de navegador:", nativeErr);
+    }
+  }
+
+  // 2. Fallback para navegador web (Desktop o navegador móvil)
   doc.save(fileName);
+
+  try {
+    const pdfBlob = doc.output("blob");
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => {
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+    }, 1500);
+  } catch (blobErr) {
+    console.warn("Fallback de enlace blob completado.");
+  }
 }
 
 // -------------------------------------------------------------
