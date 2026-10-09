@@ -711,9 +711,7 @@ export function Profile() {
                       setTimeout(() => setAnimatingBadgeId(null), 550);
                       setSelectedBadge(badge);
                       if (badge.unlocked) {
-                        triggerBadgeConfetti();
                         triggerHapticSuccess();
-                        playSuccessSound();
                       } else {
                         triggerHapticImpact();
                       }
@@ -1035,7 +1033,7 @@ export function Profile() {
               exit={{ scale: 0.85, opacity: 0, y: 20 }}
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl bg-white/95 dark:bg-[#0f2e1f]/95 border border-[#52b788]/30 p-6 shadow-2xl text-center relative overflow-hidden"
+              className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0f2e1f] border border-[#52b788]/30 p-6 shadow-2xl text-center relative overflow-hidden"
             >
               {/* Radial Glow */}
               <div
@@ -1109,23 +1107,33 @@ export function Profile() {
 
               {/* Button */}
               {selectedBadge.unlocked ? (
-                <Button
-                  onClick={() => {
-                    triggerBadgeConfetti();
-                    triggerHapticSuccess();
-                    playSuccessSound();
-                    toast.success(`🎉 ¡Celebrando ${selectedBadge.title}!`);
-                  }}
-                  className="w-full h-12 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white font-bold shadow-lg shadow-[#52b788]/25"
-                >
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  ¡Celebrar Logro! 🎉
-                </Button>
+                <div className="space-y-2 w-full">
+                  <Button
+                    onClick={() => {
+                      triggerBadgeConfetti();
+                      triggerHapticSuccess();
+                      playSuccessSound();
+                      toast.success(`🎉 ¡Celebrando ${selectedBadge.title}!`, { id: `badge-celebration-${selectedBadge.id}` });
+                      setSelectedBadge(null);
+                    }}
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white font-bold shadow-lg shadow-[#52b788]/25 active:scale-[0.98] transition-all"
+                  >
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    ¡Celebrar Logro! 🎉
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBadge(null)}
+                    className="w-full py-1.5 text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e] hover:text-[#2d7a4f] dark:hover:text-white transition-colors"
+                  >
+                    Cerrar
+                  </button>
+                </div>
               ) : (
                 <Button
                   onClick={() => setSelectedBadge(null)}
                   variant="outline"
-                  className="w-full h-12 rounded-xl border-[#52b788]/40 text-[#2d7a4f] dark:text-[#52b788] font-bold"
+                  className="w-full h-12 rounded-xl border-[#52b788]/40 text-[#2d7a4f] dark:text-[#52b788] font-bold active:scale-[0.98] transition-all"
                 >
                   Entendido
                 </Button>

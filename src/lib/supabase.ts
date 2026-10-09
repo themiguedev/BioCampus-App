@@ -26,6 +26,21 @@ export interface RecyclingLog {
   created_at?: string;
 }
 
+export interface CommunityPost {
+  id?: string;
+  user_id?: string | null;
+  author_name: string;
+  author_avatar?: string | null;
+  author_role?: string | null;
+  category: "reciclar" | "regar" | "limpiar" | "otro";
+  location: string;
+  text: string;
+  xp_reward?: number;
+  validations?: number;
+  reactions?: { leaf: number; heart: number; clap: number };
+  created_at?: string;
+}
+
 export function getUnlockedItems(supabaseUnlockedStr?: string | null, userId?: string | null): string[] {
   const DEFAULT_STARTERS = ["butterfly", "fox", "alma"];
   const fromSupabase = supabaseUnlockedStr

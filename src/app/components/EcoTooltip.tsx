@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { HelpCircle, Info, X, Sparkles } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { triggerHapticSelection } from "../../lib/haptics";
+import { cn } from "./ui/utils";
 
 export interface EcoTooltipProps {
   /** Texto del título en la guía flotante */
@@ -36,158 +37,106 @@ export function EcoTooltip({
   children,
 }: EcoTooltipProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar al tocar fuera del tooltip o presionar Escape
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  const toggleTooltip = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!open) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
       triggerHapticSelection();
     }
-    setOpen((prev) => !prev);
+    setOpen(nextOpen);
   };
 
   const IconComp = icon === "info" ? Info : HelpCircle;
 
-  // Clases de posicionamiento para la tarjeta flotante
-  const getPositionClasses = () => {
-    if (position === "bottom") {
-      if (align === "end") return "top-full mt-2 right-0 translate-x-0";
-      if (align === "start") return "top-full mt-2 left-0 translate-x-0";
-      return "top-full mt-2 left-1/2 -translate-x-1/2";
-    }
-    if (position === "left") {
-      return "right-full mr-2 top-1/2 -translate-y-1/2";
-    }
-    if (position === "right") {
-      return "left-full ml-2 top-1/2 -translate-y-1/2";
-    }
-    // "top"
-    if (align === "end") return "bottom-full mb-2 right-0 translate-x-0";
-    if (align === "start") return "bottom-full mb-2 left-0 translate-x-0";
-    return "bottom-full mb-2 left-1/2 -translate-x-1/2";
-  };
-
-  const getArrowClasses = () => {
-    if (position === "bottom") {
-      const horizontal =
-        align === "end" ? "right-3 translate-x-0" : align === "start" ? "left-3 translate-x-0" : "left-1/2 -translate-x-1/2";
-      return `-top-1.5 ${horizontal} -rotate-135 border-r border-b`;
-    }
-    if (position === "left") {
-      return "-right-1.5 top-1/2 -translate-y-1/2 rotate-[-45deg] border-r border-b";
-    }
-    if (position === "right") {
-      return "-left-1.5 top-1/2 -translate-y-1/2 rotate-[135deg] border-r border-b";
-    }
-    // "top"
-    const horizontal =
-      align === "end" ? "right-3 translate-x-0" : align === "start" ? "left-3 translate-x-0" : "left-1/2 -translate-x-1/2";
-    return `-bottom-1.5 ${horizontal} rotate-45 border-r border-b`;
-  };
-
   return (
-    <div ref={containerRef} className={`relative inline-flex items-center ${className}`}>
+    <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange} modal={false}>
       {/* Botón Disparador Táctil / Clic */}
-      {children ? (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={toggleTooltip}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              toggleTooltip(e as any);
-            }
-          }}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          className="cursor-pointer inline-flex items-center"
-        >
-          {children}
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={toggleTooltip}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          className={`inline-flex items-center gap-1.5 p-1 rounded-full transition-all focus:outline-none ${
-            open
-              ? "text-[#52b788] bg-[#52b788]/20 ring-2 ring-[#52b788]/40 scale-110"
-              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:text-[#2d7a4f] dark:hover:text-[#52b788] hover:bg-black/5 dark:hover:bg-white/5 active:scale-95"
-          }`}
-          aria-label="Abrir guía de ayuda"
-        >
-          <IconComp style={{ width: size, height: size }} />
-          {label && <span className="text-[11px] font-semibold">{label}</span>}
-        </button>
-      )}
-
-      {/* Burbuja / Guía Visual Flotante */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            role="tooltip"
-            initial={{ opacity: 0, scale: 0.88, y: position === "top" ? 6 : -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.88, y: position === "top" ? 6 : -6 }}
-            transition={{ type: "spring", stiffness: 450, damping: 26 }}
-            className={`absolute z-[100] w-64 max-w-[85vw] p-3.5 rounded-2xl bg-[#081a11]/95 dark:bg-[#0f2e1f]/95 text-white shadow-2xl border border-[#52b788]/40 backdrop-blur-xl text-left pointer-events-auto ${getPositionClasses()}`}
+      <PopoverPrimitive.Trigger asChild>
+        {children ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+            className={cn(
+              "cursor-pointer inline-flex items-center bg-transparent border-0 p-0 text-inherit focus:outline-none",
+              className
+            )}
+            aria-label={title || "Abrir guía de ayuda"}
           >
-            {/* Cabecera del Tooltip */}
-            <div className="flex items-start justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#52b788]">
-                <Sparkles className="w-3.5 h-3.5 text-[#ffd700] shrink-0" />
-                <span>{title || "Guía BioCampus"}</span>
-              </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                }}
-                className="text-white/60 hover:text-white p-0.5 rounded-full transition-colors"
-                aria-label="Cerrar tooltip"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Contenido */}
-            <div className="text-[11.5px] leading-relaxed text-[#d8f3dc]/90 font-normal">
-              {content}
-            </div>
-
-            {/* Flecha indicadora */}
-            <div
-              className={`absolute w-2.5 h-2.5 bg-[#081a11] dark:bg-[#0f2e1f] border-[#52b788]/40 ${getArrowClasses()}`}
-            />
-          </motion.div>
+            {children}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+            className={cn(
+              "inline-flex items-center gap-1.5 p-1 rounded-full transition-all focus:outline-none shrink-0",
+              open
+                ? "text-[#52b788] bg-[#52b788]/20 ring-2 ring-[#52b788]/40 scale-110"
+                : "text-[#5a7a68] dark:text-[#8fcc9e] hover:text-[#2d7a4f] dark:hover:text-[#52b788] hover:bg-black/5 dark:hover:bg-white/5 active:scale-95",
+              className
+            )}
+            aria-label={title || "Abrir guía de ayuda"}
+          >
+            <IconComp style={{ width: size, height: size }} />
+            {label && <span className="text-[11px] font-semibold">{label}</span>}
+          </button>
         )}
-      </AnimatePresence>
-    </div>
+      </PopoverPrimitive.Trigger>
+
+      {/* Burbuja / Guía Visual Flotante Teleportada a Body */}
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          side={position}
+          align={align}
+          sideOffset={8}
+          collisionPadding={16}
+          avoidCollisions={true}
+          className={cn(
+            "z-[9999] w-72 max-w-[calc(100vw-32px)] p-3.5 rounded-2xl",
+            "bg-[#081a11]/95 dark:bg-[#0f2e1f]/95 text-white",
+            "shadow-2xl border border-[#52b788]/40 backdrop-blur-xl",
+            "text-left pointer-events-auto outline-none",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out",
+            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+            "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            "data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
+            "data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2",
+            "duration-200"
+          )}
+        >
+          {/* Cabecera del Tooltip */}
+          <div className="flex items-start justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#52b788]">
+              <Sparkles className="w-3.5 h-3.5 text-[#ffd700] shrink-0" />
+              <span>{title || "Guía BioCampus"}</span>
+            </div>
+            <PopoverPrimitive.Close
+              type="button"
+              onClick={(e) => e.stopPropagation()}
+              className="text-white/60 hover:text-white p-1 -mr-1 -mt-1 rounded-full transition-all cursor-pointer hover:bg-white/10 active:scale-90"
+              aria-label="Cerrar tooltip"
+            >
+              <X className="w-4 h-4" />
+            </PopoverPrimitive.Close>
+          </div>
+
+          {/* Contenido */}
+          <div className="text-[12px] leading-relaxed text-[#d8f3dc]/90 font-normal">
+            {content}
+          </div>
+
+          {/* Flecha indicadora */}
+          <PopoverPrimitive.Arrow
+            className="fill-[#081a11] dark:fill-[#0f2e1f] drop-shadow-md"
+            width={12}
+            height={6}
+          />
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }
+

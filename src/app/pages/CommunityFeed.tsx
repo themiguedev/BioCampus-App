@@ -1,9 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { EmptyState } from "../components/EmptyState";
 import { motion, AnimatePresence } from "motion/react";
-import { CheckCircle2, Plus, X, Send, Sparkles, Trash2, MapPin } from "lucide-react";
+import {
+  CheckCircle2,
+  Plus,
+  X,
+  Send,
+  Sparkles,
+  Trash2,
+  MapPin,
+  RefreshCw,
+  Database,
+  Copy,
+  Check,
+  Loader2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase, cacheProfileLocally, recordLifetimeXp } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
@@ -13,6 +26,7 @@ import { EcoTooltip } from "../components/EcoTooltip";
 
 interface Report {
   id: string;
+  user_id?: string | null;
   author: string;
   avatar: string;
   role: string;
@@ -69,7 +83,51 @@ const QUICK_LOCATIONS = [
   "Estacionamiento Norte (Av. Guajira)",
 ];
 
-// Lista de nombres ficticios a eliminar y depurar
+const SQL_COMMUNITY_POSTS_SCRIPT = `-- ====================================================================
+-- BioCampus URBE - Tabla de Publicaciones de la Comunidad
+-- ====================================================================
+CREATE TABLE IF NOT EXISTS public.community_posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  author_name TEXT NOT NULL,
+  author_avatar TEXT DEFAULT '🌱',
+  author_role TEXT DEFAULT 'Estudiante · BioCampus URBE',
+  category TEXT NOT NULL CHECK (category IN ('reciclar', 'regar', 'limpiar', 'otro')),
+  location TEXT NOT NULL,
+  text TEXT NOT NULL,
+  xp_reward INTEGER DEFAULT 20,
+  validations INTEGER DEFAULT 1,
+  reactions JSONB DEFAULT '{"leaf": 1, "heart": 1, "clap": 0}'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_posts_created_at ON public.community_posts (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_community_posts_user_id ON public.community_posts (user_id);
+ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Permitir lectura publica de publicaciones" ON public.community_posts;
+CREATE POLICY "Permitir lectura publica de publicaciones" ON public.community_posts FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Permitir crear publicaciones" ON public.community_posts;
+CREATE POLICY "Permitir crear publicaciones" ON public.community_posts FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir actualizar validaciones y reacciones" ON public.community_posts;
+CREATE POLICY "Permitir actualizar validaciones y reacciones" ON public.community_posts FOR UPDATE USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir eliminar propias publicaciones" ON public.community_posts;
+CREATE POLICY "Permitir eliminar propias publicaciones" ON public.community_posts FOR DELETE USING (auth.uid() = user_id OR auth.uid() IS NOT NULL OR user_id IS NULL);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables 
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'community_posts'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.community_posts;
+  END IF;
+END $$;`;
+
+// Lista de nombres ficticios a filtrar
 const FICTITIOUS_NAMES = [
   "gabriela", "valeria", "alejandro", "coord. servicios", "servicios generales",
   "maría gonzález", "carlos ramírez", "ana martínez", "josé lópez", "estudiante · arquitectura"
@@ -128,7 +186,6 @@ function getSeedBaseTime(): number {
     const stored = localStorage.getItem("biocampus_seed_base_time");
     if (stored) {
       const ts = Number(stored);
-      // Mantener la referencia temporal estable durante la sesión (hasta 6 horas)
       if (!isNaN(ts) && ts > 0 && Date.now() - ts < 6 * 3600 * 1000) {
         return ts;
       }
@@ -147,7 +204,7 @@ function getInitialSeedReports(baseTime: number = getSeedBaseTime()): Report[] {
     {
       id: "rep-real-1",
       author: "Miguelangel",
-      avatar: "🌱", // Se actualiza dinámicamente con su foto real de Supabase
+      avatar: "🌱",
       role: "Líder Eco · BioCampus URBE",
       location: "Plaza de los Estudiantes · Bloque G",
       text: "Acabamos de depositar botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
@@ -219,6 +276,14 @@ export function CommunityFeed() {
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"todos" | "reciclar" | "regar" | "limpiar" | "otro">("todos");
 
+  // Estados de sincronización con Base de Datos
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dbTableNotice, setDbTableNotice] = useState(false);
+  const [isDbConnected, setIsDbConnected] = useState(false);
+  const [showSqlModal, setShowSqlModal] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+
   // User state
   const [currentUserInfo, setCurrentUserInfo] = useState({
     id: null as string | null,
@@ -232,165 +297,256 @@ export function CommunityFeed() {
   const [newText, setNewText] = useState("");
   const [newCategory, setNewCategory] = useState<"reciclar" | "regar" | "limpiar" | "otro">("reciclar");
 
-  // Load real user profiles and live recycling logs from Supabase
-  useEffect(() => {
-    async function loadData() {
-      let uid: string | null = null;
-      let name = "Estudiante URBE";
-      let avatar = "🌱";
-      let role = "Estudiante · BioCampus URBE";
-      const profileMap = new Map<string, { name: string; avatar: string; role: string }>();
+  // Carga de datos unificada (Base de Datos Supabase + Reciclajes + Perfiles)
+  const loadData = useCallback(async (isManualRefresh = false) => {
+    if (isManualRefresh) setIsRefreshing(true);
+    let uid: string | null = null;
+    let name = "Estudiante URBE";
+    let avatar = "🌱";
+    let role = "Estudiante · BioCampus URBE";
+    const profileMap = new Map<string, { name: string; avatar: string; role: string }>();
 
-      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          uid = user.id;
+          const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+          if (profile) {
+            name = profile.full_name || (profile.email ? profile.email.split("@")[0] : "Estudiante URBE");
+            avatar = profile.avatar_url || "🌱";
+            role = `Nivel ${profile.level || 1} · BioCampus URBE`;
+          }
+        }
+
+        // Consultar todos los perfiles reales existentes en la base de datos
+        const { data: allProfiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, email, avatar_url, level, points");
+
+        if (allProfiles) {
+          for (const p of allProfiles) {
+            const pName = p.full_name?.trim() || (p.email ? p.email.split("@")[0] : "Estudiante URBE");
+            profileMap.set(p.id, {
+              name: pName,
+              avatar: p.avatar_url || "🌱",
+              role: `Nivel ${p.level || 1} · BioCampus URBE`,
+            });
+          }
+        }
+
+        // 1. Cargar publicaciones reales de usuarios desde la tabla community_posts en Supabase
+        const dbUserReports: Report[] = [];
         try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            uid = user.id;
-            const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-            if (profile) {
-              name = profile.full_name || (profile.email ? profile.email.split("@")[0] : "Estudiante URBE");
-              avatar = profile.avatar_url || "🌱";
-              role = `Nivel ${profile.level || 1} · BioCampus URBE`;
-            }
-          }
-
-          // Consultar todos los perfiles reales existentes en la base de datos
-          const { data: allProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name, email, avatar_url, level, points");
-
-          if (allProfiles) {
-            for (const p of allProfiles) {
-              const pName = p.full_name?.trim() || (p.email ? p.email.split("@")[0] : "Estudiante URBE");
-              profileMap.set(p.id, {
-                name: pName,
-                avatar: p.avatar_url || "🌱",
-                role: `Nivel ${p.level || 1} · BioCampus URBE`,
-              });
-            }
-          }
-
-          // Cargar registros reales de reciclaje efectuados en el campus
-          const { data: recyclingLogs } = await supabase
-            .from("recycling_logs")
-            .select("id, user_id, material_type, weight_kg, points_earned, created_at")
+          const { data: dbPosts, error: postsError } = await supabase
+            .from("community_posts")
+            .select("*")
             .order("created_at", { ascending: false })
-            .limit(6);
+            .limit(50);
 
-          const liveRecyclingReports: Report[] = [];
-          if (recyclingLogs && recyclingLogs.length > 0) {
-            for (const log of recyclingLogs) {
-              const prof = profileMap.get(log.user_id);
-              if (!prof) continue;
+          if (postsError) {
+            if (postsError.code === "PGRST205") {
+              setDbTableNotice(true);
+              setIsDbConnected(false);
+            }
+            console.warn("Tabla community_posts aún no disponible en Supabase:", postsError.message);
+          } else if (dbPosts) {
+            setDbTableNotice(false);
+            setIsDbConnected(true);
 
-              const logTimestamp = log.created_at ? new Date(log.created_at).getTime() : Date.now();
+            for (const post of dbPosts) {
+              const prof = post.user_id ? profileMap.get(post.user_id) : null;
+              const postAuthor = prof?.name || post.author_name || "Estudiante URBE";
+              const postAvatar = prof?.avatar || post.author_avatar || "🌱";
+              const postRole = prof?.role || post.author_role || "Estudiante · BioCampus URBE";
+              const postTimestamp = post.created_at ? new Date(post.created_at).getTime() : Date.now();
+              const isMine = !!(uid && post.user_id === uid);
 
-              liveRecyclingReports.push({
-                id: `log-${log.id}`,
-                author: prof.name,
-                avatar: prof.avatar,
-                role: prof.role,
-                location: "Módulo de Reciclaje · URBE",
-                text: `¡Acción verificada en campus! Se registró una cantidad reciclada de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
-                timestamp: logTimestamp,
-                timeAgo: formatRelativeTime(logTimestamp),
-                category: "reciclar",
-                xpReward: 20,
-                validations: 6,
+              const postReactions = post.reactions && typeof post.reactions === "object"
+                ? {
+                    leaf: Number(post.reactions.leaf || 0),
+                    heart: Number(post.reactions.heart || 0),
+                    clap: Number(post.reactions.clap || 0),
+                  }
+                : { leaf: 1, heart: 1, clap: 0 };
+
+              dbUserReports.push({
+                id: post.id,
+                user_id: post.user_id,
+                author: postAuthor,
+                avatar: postAvatar,
+                role: postRole,
+                location: post.location || "Campus URBE",
+                text: post.text,
+                timestamp: postTimestamp,
+                timeAgo: formatRelativeTime(postTimestamp),
+                category: (post.category || "otro") as "reciclar" | "regar" | "limpiar" | "otro",
+                xpReward: post.xp_reward || 20,
+                validations: post.validations ?? 1,
                 validated: false,
-                reactions: { leaf: 10, heart: 7, clap: 4 },
+                reactions: postReactions,
                 myReactions: { leaf: false, heart: false, clap: false },
+                isUserCreated: isMine,
               });
             }
           }
+        } catch (postErr) {
+          console.error("Error al obtener community_posts de Supabase:", postErr);
+        }
 
-          // Actualizar avatares de los seed reports reales con los datos oficiales de Supabase
-          const baseSeedReports = getInitialSeedReports();
-          const updatedSeedReports = baseSeedReports.map((r) => {
-            const matchedProfile = allProfiles?.find((p) =>
-              p.full_name?.toLowerCase().includes(r.author.toLowerCase())
-            );
-            if (matchedProfile) {
-              return {
-                ...r,
-                author: matchedProfile.full_name?.trim() || r.author,
-                avatar: matchedProfile.avatar_url || r.avatar,
-                timeAgo: formatRelativeTime(r.timestamp),
-              };
-            }
+        // 2. Cargar registros reales de reciclaje efectuados en el campus
+        const { data: recyclingLogs } = await supabase
+          .from("recycling_logs")
+          .select("id, user_id, material_type, weight_kg, points_earned, created_at")
+          .order("created_at", { ascending: false })
+          .limit(6);
+
+        const liveRecyclingReports: Report[] = [];
+        if (recyclingLogs && recyclingLogs.length > 0) {
+          for (const log of recyclingLogs) {
+            const prof = profileMap.get(log.user_id);
+            if (!prof) continue;
+
+            const logTimestamp = log.created_at ? new Date(log.created_at).getTime() : Date.now();
+
+            liveRecyclingReports.push({
+              id: `log-${log.id}`,
+              author: prof.name,
+              avatar: prof.avatar,
+              role: prof.role,
+              location: "Módulo de Reciclaje · URBE",
+              text: `¡Acción verificada en campus! Se registró una cantidad reciclada de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
+              timestamp: logTimestamp,
+              timeAgo: formatRelativeTime(logTimestamp),
+              category: "reciclar",
+              xpReward: 20,
+              validations: 6,
+              validated: false,
+              reactions: { leaf: 10, heart: 7, clap: 4 },
+              myReactions: { leaf: false, heart: false, clap: false },
+            });
+          }
+        }
+
+        // 3. Actualizar avatares de los seed reports reales con los datos oficiales de Supabase
+        const baseSeedReports = getInitialSeedReports();
+        const updatedSeedReports = baseSeedReports.map((r) => {
+          const matchedProfile = allProfiles?.find((p) =>
+            p.full_name?.toLowerCase().includes(r.author.toLowerCase())
+          );
+          if (matchedProfile) {
             return {
               ...r,
+              author: matchedProfile.full_name?.trim() || r.author,
+              avatar: matchedProfile.avatar_url || r.avatar,
               timeAgo: formatRelativeTime(r.timestamp),
+            };
+          }
+          return {
+            ...r,
+            timeAgo: formatRelativeTime(r.timestamp),
+          };
+        });
+
+        // 4. Leer y limpiar reportes locales del usuario (respaldo offline o local previo)
+        const savedReportsRaw = localStorage.getItem("biocampus_user_community_reports");
+        const userReports: any[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
+        const sanitizedUserReports: Report[] = userReports
+          .filter((r) => !isFictitious(r.author))
+          .map((r) => {
+            let ts = typeof r.timestamp === "number" ? r.timestamp : 0;
+            if (!ts && typeof r.id === "string" && r.id.startsWith("user-")) {
+              const num = Number(r.id.replace("user-", ""));
+              if (!isNaN(num) && num > 0) ts = num;
+            }
+            if (!ts) ts = Date.now();
+            return {
+              ...r,
+              timestamp: ts,
+              timeAgo: formatRelativeTime(ts),
             };
           });
 
-          // Leer y limpiar reportes locales del usuario (eliminando cualquier ficticio previo)
-          const savedReportsRaw = localStorage.getItem("biocampus_user_community_reports");
-          const userReports: any[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
-          const sanitizedUserReports: Report[] = userReports
-            .filter((r) => !isFictitious(r.author))
-            .map((r) => {
-              let ts = typeof r.timestamp === "number" ? r.timestamp : 0;
-              if (!ts && typeof r.id === "string" && r.id.startsWith("user-")) {
-                const num = Number(r.id.replace("user-", ""));
-                if (!isNaN(num) && num > 0) ts = num;
-              }
-              if (!ts) ts = Date.now();
-              return {
-                ...r,
-                timestamp: ts,
-                timeAgo: formatRelativeTime(ts),
-              };
-            });
+        // Guardar la lista limpia sin ficticios
+        localStorage.setItem("biocampus_user_community_reports", JSON.stringify(sanitizedUserReports));
 
-          // Guardar la lista limpia sin ficticios
-          localStorage.setItem("biocampus_user_community_reports", JSON.stringify(sanitizedUserReports));
+        // Validaciones y reacciones locales
+        const savedValidationsRaw = localStorage.getItem("biocampus_community_validations");
+        const validatedIds: string[] = savedValidationsRaw ? JSON.parse(savedValidationsRaw) : [];
 
-          // Validaciones y reacciones locales
-          const savedValidationsRaw = localStorage.getItem("biocampus_community_validations");
-          const validatedIds: string[] = savedValidationsRaw ? JSON.parse(savedValidationsRaw) : [];
+        const savedReactionsRaw = localStorage.getItem("biocampus_community_reactions");
+        const reactionsMap: Record<string, { leaf?: boolean; heart?: boolean; clap?: boolean }> = savedReactionsRaw
+          ? JSON.parse(savedReactionsRaw)
+          : {};
 
-          const savedReactionsRaw = localStorage.getItem("biocampus_community_reactions");
-          const reactionsMap: Record<string, { leaf?: boolean; heart?: boolean; clap?: boolean }> = savedReactionsRaw
-            ? JSON.parse(savedReactionsRaw)
-            : {};
+        // Combinar: Publicaciones de BD + Reportes locales de respaldo + Reciclajes reales + Reportes base reales
+        const allCombined = [...dbUserReports, ...sanitizedUserReports, ...liveRecyclingReports, ...updatedSeedReports];
 
-          // Combinar: Reportes creados por el usuario + reciclajes reales en vivo + reportes base reales
-          const allCombined = [...sanitizedUserReports, ...liveRecyclingReports, ...updatedSeedReports];
+        // Eliminar duplicados por ID y aplicar reacciones/validaciones guardadas
+        const seen = new Set<string>();
+        const deduped: Report[] = [];
 
-          // Eliminar duplicados por ID y aplicar reacciones/validaciones guardadas
-          const seen = new Set<string>();
-          const deduped: Report[] = [];
+        for (const rep of allCombined) {
+          if (seen.has(rep.id)) continue;
+          seen.add(rep.id);
 
-          for (const rep of allCombined) {
-            if (seen.has(rep.id)) continue;
-            seen.add(rep.id);
+          const isValidated = validatedIds.includes(rep.id) || rep.validated;
+          const myReactions = reactionsMap[rep.id] || rep.myReactions;
 
-            const isValidated = validatedIds.includes(rep.id) || rep.validated;
-            const myReactions = reactionsMap[rep.id] || rep.myReactions;
-
-            deduped.push({
-              ...rep,
-              validated: isValidated,
-              myReactions,
-              timeAgo: formatRelativeTime(rep.timestamp),
-            });
-          }
-
-          // ORDENAR ESTRICTAMENTE DE MÁS RECIENTE A MÁS ANTIGUO (timestamp descendente)
-          deduped.sort((a, b) => b.timestamp - a.timestamp);
-
-          setReports(deduped);
-        } catch (err) {
-          console.error("Error al cargar datos reales en comunidad:", err);
+          deduped.push({
+            ...rep,
+            validated: isValidated,
+            myReactions,
+            timeAgo: formatRelativeTime(rep.timestamp),
+          });
         }
-      }
 
-      setCurrentUserInfo({ id: uid, name, avatar, role });
+        // ORDENAR ESTRICTAMENTE DE MÁS RECIENTE A MÁS ANTIGUO (timestamp descendente)
+        deduped.sort((a, b) => b.timestamp - a.timestamp);
+
+        setReports(deduped);
+        if (isManualRefresh) {
+          toast.success("Feed actualizado", {
+            description: `${dbUserReports.length} publicaciones cargadas desde la base de datos.`,
+          });
+        }
+      } catch (err) {
+        console.error("Error al cargar datos en comunidad:", err);
+      } finally {
+        if (isManualRefresh) setIsRefreshing(false);
+      }
     }
 
-    loadData();
+    setCurrentUserInfo({ id: uid, name, avatar, role });
   }, []);
+
+  // Carga inicial
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Suscripción Realtime a nuevas publicaciones de otros usuarios en Supabase
+  useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL === "YOUR_SUPABASE_URL") {
+      return;
+    }
+
+    const channel = supabase
+      .channel("community_posts_realtime_feed")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "community_posts" },
+        () => {
+          // Recarga silenciosa en tiempo real cuando cualquier usuario publica o interactúa
+          loadData(false);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadData]);
 
   // Actualizar tiempos relativos cada 60 segundos automáticamente
   useEffect(() => {
@@ -425,7 +581,7 @@ export function CommunityFeed() {
 
     setReports(updatedReports);
 
-    // Guardar validación persistente
+    // Guardar validación persistente localmente
     try {
       const savedRaw = localStorage.getItem("biocampus_community_validations");
       const list: string[] = savedRaw ? JSON.parse(savedRaw) : [];
@@ -434,6 +590,18 @@ export function CommunityFeed() {
         localStorage.setItem("biocampus_community_validations", JSON.stringify(list));
       }
     } catch (e) {}
+
+    // Sincronizar validación en la base de datos si es una publicación de Supabase
+    if (id && !id.startsWith("user-") && !id.startsWith("rep-") && !id.startsWith("log-")) {
+      try {
+        await supabase
+          .from("community_posts")
+          .update({ validations: targetReport.validations + 1 })
+          .eq("id", id);
+      } catch (err) {
+        console.warn("No se pudo sincronizar validación en Supabase:", err);
+      }
+    }
 
     // Sincronizar XP con Supabase
     if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
@@ -458,31 +626,46 @@ export function CommunityFeed() {
     });
   };
 
-  const handleReact = (reportId: string, key: "leaf" | "heart" | "clap") => {
+  const handleReact = async (reportId: string, key: "leaf" | "heart" | "clap") => {
     triggerHapticImpact();
+    const target = reports.find((r) => r.id === reportId);
+    if (!target) return;
+
+    const already = target.myReactions[key];
+    const newCount = Math.max(0, target.reactions[key] + (already ? -1 : 1));
+    const newReactions = { ...target.reactions, [key]: newCount };
+    const newMyReactions = { ...target.myReactions, [key]: !already };
+
     const updated = reports.map((r) => {
       if (r.id !== reportId) return r;
-      const already = r.myReactions[key];
-      const newMyReactions = { ...r.myReactions, [key]: !already };
       return {
         ...r,
-        reactions: { ...r.reactions, [key]: r.reactions[key] + (already ? -1 : 1) },
+        reactions: newReactions,
         myReactions: newMyReactions,
       };
     });
 
     setReports(updated);
 
-    // Persistir reacciones del usuario
+    // Persistir reacciones del usuario localmente
     try {
       const savedRaw = localStorage.getItem("biocampus_community_reactions");
       const map: Record<string, any> = savedRaw ? JSON.parse(savedRaw) : {};
-      const target = updated.find((r) => r.id === reportId);
-      if (target) {
-        map[reportId] = target.myReactions;
-        localStorage.setItem("biocampus_community_reactions", JSON.stringify(map));
-      }
+      map[reportId] = newMyReactions;
+      localStorage.setItem("biocampus_community_reactions", JSON.stringify(map));
     } catch (e) {}
+
+    // Sincronizar reacción en Supabase si es una publicación de la BD
+    if (reportId && !reportId.startsWith("user-") && !reportId.startsWith("rep-") && !reportId.startsWith("log-")) {
+      try {
+        await supabase
+          .from("community_posts")
+          .update({ reactions: newReactions })
+          .eq("id", reportId);
+      } catch (err) {
+        console.warn("No se pudo sincronizar reacción en Supabase:", err);
+      }
+    }
   };
 
   const handleCreateReport = async (e: React.FormEvent) => {
@@ -492,81 +675,164 @@ export function CommunityFeed() {
       return;
     }
 
-    triggerBadgeConfetti();
-    triggerHapticSuccess();
-    playEcoActionSound();
+    setIsSubmitting(true);
 
-    const now = Date.now();
-    const createdReport: Report = {
-      id: `user-${now}`,
-      author: currentUserInfo.name || "Estudiante URBE",
-      avatar: currentUserInfo.avatar || "🌱",
-      role: currentUserInfo.role || "Estudiante · BioCampus URBE",
-      location: newLocation.trim(),
-      text: newText.trim(),
-      timestamp: now,
-      timeAgo: "hace un momento",
-      category: newCategory,
-      xpReward: 20,
-      validations: 1,
-      validated: true,
-      reactions: { leaf: 1, heart: 1, clap: 0 },
-      myReactions: { leaf: true, heart: true, clap: false },
-      isUserCreated: true,
-    };
-
-    const newReportList = [createdReport, ...reports].sort((a, b) => b.timestamp - a.timestamp);
-    setReports(newReportList);
-    setTotalXP((xp) => xp + 20);
-
-    // Guardar en localStorage para que persista
     try {
-      const savedRaw = localStorage.getItem("biocampus_user_community_reports");
-      const currentSaved: Report[] = savedRaw ? JSON.parse(savedRaw) : [];
-      localStorage.setItem("biocampus_user_community_reports", JSON.stringify([createdReport, ...currentSaved]));
-    } catch (e) {}
+      triggerBadgeConfetti();
+      triggerHapticSuccess();
+      playEcoActionSound();
 
-    // Sincronizar XP con Supabase
-    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+      const authorName = currentUserInfo.name || "Estudiante URBE";
+      const authorAvatar = currentUserInfo.avatar || "🌱";
+      const authorRole = currentUserInfo.role || "Estudiante · BioCampus URBE";
+      const locationText = newLocation.trim();
+      const reportText = newText.trim();
+      const nowMs = Date.now();
+      const nowIso = new Date().toISOString();
+
+      let createdReportId = `user-${nowMs}`;
+      let savedToDb = false;
+
+      // 1. Guardar en la Base de Datos de Supabase para acceso y visualización global
+      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const activeUserId = sessionData?.session?.user?.id || currentUserInfo.id;
+
+          const { data: inserted, error: insertError } = await supabase
+            .from("community_posts")
+            .insert({
+              user_id: activeUserId || null,
+              author_name: authorName,
+              author_avatar: authorAvatar,
+              author_role: authorRole,
+              category: newCategory,
+              location: locationText,
+              text: reportText,
+              xp_reward: 20,
+              validations: 1,
+              reactions: { leaf: 1, heart: 1, clap: 0 },
+              created_at: nowIso,
+            })
+            .select("id, created_at")
+            .single();
+
+          if (insertError) {
+            console.warn("No se pudo guardar publicación en Supabase:", insertError);
+            if (insertError.code === "PGRST205") {
+              setDbTableNotice(true);
+            }
+          } else if (inserted) {
+            createdReportId = inserted.id;
+            savedToDb = true;
+            setDbTableNotice(false);
+            setIsDbConnected(true);
+          }
+        } catch (dbErr) {
+          console.error("Error al conectar con la base de datos:", dbErr);
+        }
+      }
+
+      // 2. Construir objeto de reporte
+      const createdReport: Report = {
+        id: createdReportId,
+        user_id: currentUserInfo.id,
+        author: authorName,
+        avatar: authorAvatar,
+        role: authorRole,
+        location: locationText,
+        text: reportText,
+        timestamp: nowMs,
+        timeAgo: "hace un momento",
+        category: newCategory,
+        xpReward: 20,
+        validations: 1,
+        validated: true,
+        reactions: { leaf: 1, heart: 1, clap: 0 },
+        myReactions: { leaf: true, heart: true, clap: false },
+        isUserCreated: true,
+      };
+
+      // 3. Actualizar estado en pantalla ordenado
+      setReports((prev) => [createdReport, ...prev.filter((r) => r.id !== createdReportId)].sort((a, b) => b.timestamp - a.timestamp));
+      setTotalXP((xp) => xp + 20);
+
+      // 4. Guardar copia de respaldo en localStorage
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase.from("profiles").select("points").eq("id", user.id).single();
+        const savedRaw = localStorage.getItem("biocampus_user_community_reports");
+        const currentSaved: Report[] = savedRaw ? JSON.parse(savedRaw) : [];
+        localStorage.setItem(
+          "biocampus_user_community_reports",
+          JSON.stringify([createdReport, ...currentSaved.filter((r) => r.id !== createdReportId)])
+        );
+      } catch (e) {}
+
+      // 5. Sincronizar XP ganado con Supabase Profiles
+      if (currentUserInfo.id && import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        try {
+          const { data: profile } = await supabase.from("profiles").select("points").eq("id", currentUserInfo.id).single();
           if (profile) {
             const newPoints = (profile.points || 0) + 20;
-            recordLifetimeXp(user.id, newPoints);
-            await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
-            cacheProfileLocally({ ...profile, points: newPoints }, user.id);
+            recordLifetimeXp(currentUserInfo.id, newPoints);
+            await supabase.from("profiles").update({ points: newPoints }).eq("id", currentUserInfo.id);
+            cacheProfileLocally({ ...profile, points: newPoints }, currentUserInfo.id);
           }
+        } catch (err) {
+          console.error("Error al actualizar puntos de comunidad en Supabase:", err);
+        }
+      }
+
+      if (savedToDb) {
+        toast.success("¡Publicación guardada en la base de datos! 🌍 (+20 XP)", {
+          description: "Tu acción ecológica ya es visible para toda la comunidad de URBE.",
+        });
+      } else {
+        toast.success("¡Publicación registrada con éxito! 🎉 (+20 XP)", {
+          description: "Tu acción ecológica ha sido publicada en el feed.",
+        });
+      }
+
+      setNewLocation("");
+      setNewText("");
+      setShowModal(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteUserReport = async (id: string) => {
+    // 1. Eliminar en Supabase si es un registro real de la base de datos
+    if (id && !id.startsWith("user-") && !id.startsWith("rep-") && !id.startsWith("log-")) {
+      try {
+        const { error } = await supabase.from("community_posts").delete().eq("id", id);
+        if (error) {
+          console.warn("Aviso al eliminar en Supabase:", error);
         }
       } catch (err) {
-        console.error("Error al publicar reporte en Supabase:", err);
+        console.error("Error al eliminar publicación de la base de datos:", err);
       }
     }
 
-    toast.success("¡Reporte publicado con éxito! 🎉 (+20 XP)", {
-      description: "Tu acción ecológica ha sido publicada en el feed de la comunidad URBE.",
-    });
+    // 2. Eliminar del estado en pantalla
+    setReports((prev) => prev.filter((r) => r.id !== id));
 
-    setNewLocation("");
-    setNewText("");
-    setShowModal(false);
-  };
-
-  const handleDeleteUserReport = (id: string) => {
-    const updated = reports.filter((r) => r.id !== id);
-    setReports(updated);
-
+    // 3. Eliminar de respaldo en localStorage
     try {
       const savedRaw = localStorage.getItem("biocampus_user_community_reports");
       if (savedRaw) {
         const list: Report[] = JSON.parse(savedRaw);
-        const filtered = list.filter((r) => r.id !== id);
-        localStorage.setItem("biocampus_user_community_reports", JSON.stringify(filtered));
+        localStorage.setItem("biocampus_user_community_reports", JSON.stringify(list.filter((r) => r.id !== id)));
       }
     } catch (e) {}
 
-    toast.info("Reporte eliminado del feed");
+    toast.info("Publicación eliminada correctamente");
+  };
+
+  const handleCopySql = () => {
+    navigator.clipboard.writeText(SQL_COMMUNITY_POSTS_SCRIPT);
+    setCopiedSql(true);
+    toast.success("Script SQL copiado al portapapeles");
+    setTimeout(() => setCopiedSql(false), 3000);
   };
 
   const filteredReports = activeFilter === "todos"
@@ -579,7 +845,7 @@ export function CommunityFeed() {
     <div className="space-y-5 pb-8">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Comunidad URBE 🌍</h1>
@@ -588,26 +854,80 @@ export function CommunityFeed() {
                 position="bottom"
                 align="start"
                 icon="info"
-                content="Comparte tus acciones verdes en el campus (+20 XP) y valida los reportes de otros compañeros (+5 XP). ¡Juntos construimos una URBE más limpia y sustentable!"
+                content="Comparte tus acciones verdes en el campus (+20 XP), se sincronizan en la base de datos para que todos los usuarios las vean, y valida reportes de tus compañeros (+5 XP)."
               />
             </div>
-            <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1 text-sm">
-              Acciones ecológicas verificadas de usuarios reales del campus
-            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-[#5a7a68] dark:text-[#8fcc9e] text-sm">
+                Acciones ecológicas sincronizadas con la base de datos
+              </p>
+              {isDbConnected && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  BD Conectada
+                </span>
+              )}
+            </div>
           </div>
-          {totalXP > 0 && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="flex items-center gap-1 bg-gradient-to-r from-[#ffd700] to-[#f4a800] text-[#0f2e1f] px-3.5 py-1.5 rounded-full text-sm font-bold shadow-lg"
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => loadData(true)}
+              disabled={isRefreshing}
+              className="p-2 rounded-xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 text-[#2d7a4f] dark:text-[#52b788] transition-all flex items-center gap-1.5 text-xs font-semibold shadow-sm active:scale-95 disabled:opacity-50"
+              title="Actualizar publicaciones desde la base de datos"
             >
-              🔥 +{totalXP} XP
-            </motion.div>
-          )}
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Actualizar</span>
+            </button>
+            {totalXP > 0 && (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="flex items-center gap-1 bg-gradient-to-r from-[#ffd700] to-[#f4a800] text-[#0f2e1f] px-3.5 py-1.5 rounded-full text-sm font-bold shadow-lg"
+              >
+                🔥 +{totalXP} XP
+              </motion.div>
+            )}
+          </div>
         </div>
       </motion.div>
 
-      {/* New report prompt card with real user avatar */}
+      {/* Aviso de tabla si aún no ha sido creada en Supabase */}
+      {dbTableNotice && (
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+          <GlassCard className="p-3.5 border-amber-500/40 bg-amber-500/10">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 text-base">
+                <Database className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div className="flex-1 text-xs">
+                <h4 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+                  Sincronización con Base de Datos Supabase
+                </h4>
+                <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-0.5 leading-relaxed">
+                  Para que las publicaciones se guarden en la base de datos de Supabase y sean visibles para todos los usuarios en cualquier dispositivo, crea la tabla <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded font-mono text-[11px]">community_posts</code> en tu panel de Supabase.
+                </p>
+                <div className="flex items-center gap-3 mt-2">
+                  <button
+                    onClick={() => setShowSqlModal(true)}
+                    className="text-[11px] font-bold text-[#2d7a4f] dark:text-[#52b788] underline flex items-center gap-1"
+                  >
+                    Ver y copiar script SQL para Supabase →
+                  </button>
+                  <button
+                    onClick={() => loadData(true)}
+                    className="text-[11px] font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </div>
+            </div>
+          </GlassCard>
+        </motion.div>
+      )}
+
+      {/* Tarjeta para iniciar nueva publicación */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <GlassCard className="p-4">
           <div className="flex items-center gap-3">
@@ -627,7 +947,7 @@ export function CommunityFeed() {
             <button
               onClick={() => setShowModal(true)}
               className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center shadow-lg text-white flex-shrink-0 active:scale-95 transition-transform"
-              title="Publicar reporte"
+              title="Publicar reporte en la base de datos"
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -727,7 +1047,7 @@ export function CommunityFeed() {
                         <button
                           onClick={() => handleDeleteUserReport(report.id)}
                           className="p-1 rounded-lg text-gray-400 hover:text-red-500 transition-colors"
-                          title="Eliminar mi reporte"
+                          title="Eliminar mi publicación de la base de datos"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -806,7 +1126,7 @@ export function CommunityFeed() {
         </div>
       )}
 
-      {/* New Report Modal */}
+      {/* Modal para Crear Publicación */}
       <AnimatePresence>
         {showModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -815,7 +1135,7 @@ export function CommunityFeed() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/60 backdrop-blur-md"
-              onClick={() => setShowModal(false)}
+              onClick={() => !isSubmitting && setShowModal(false)}
             />
 
             <motion.div
@@ -825,7 +1145,7 @@ export function CommunityFeed() {
               className="relative w-full max-w-sm bg-white dark:bg-[#0f2e1f] rounded-3xl p-6 shadow-2xl border border-[#52b788]/30 max-h-[90vh] overflow-y-auto"
             >
               <button
-                onClick={() => setShowModal(false)}
+                onClick={() => !isSubmitting && setShowModal(false)}
                 className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -911,12 +1231,81 @@ export function CommunityFeed() {
 
                 <button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm active:scale-[0.98] transition-transform"
+                  disabled={isSubmitting}
+                  className="w-full bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm active:scale-[0.98] transition-transform disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>Publicar en la Comunidad (+20 XP)</span>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Guardando en la base de datos...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Publicar en la Comunidad (+20 XP)</span>
+                    </>
+                  )}
                 </button>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal con instrucciones y script SQL para Supabase */}
+      <AnimatePresence>
+        {showSqlModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              onClick={() => setShowSqlModal(false)}
+            />
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative w-full max-w-lg bg-white dark:bg-[#0f2e1f] rounded-3xl p-6 shadow-2xl border border-[#52b788]/30 max-h-[90vh] flex flex-col"
+            >
+              <button
+                onClick={() => setShowSqlModal(false)}
+                className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <h3 className="text-lg font-bold text-[#0f2e1f] dark:text-[#d8f3dc] mb-2 flex items-center gap-2">
+                <Database className="w-5 h-5 text-[#52b788]" />
+                Script SQL para Supabase
+              </h3>
+
+              <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mb-3">
+                Copia este script y pégalo en el <strong>SQL Editor</strong> del panel de tu proyecto en Supabase para activar la tabla <code className="font-mono bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">community_posts</code>:
+              </p>
+
+              <div className="relative flex-1 bg-gray-900 rounded-xl p-3 overflow-y-auto max-h-64 font-mono text-[11px] text-emerald-400 leading-relaxed border border-gray-800">
+                <pre className="whitespace-pre-wrap">{SQL_COMMUNITY_POSTS_SCRIPT}</pre>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={handleCopySql}
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white text-xs font-bold shadow-md flex items-center gap-1.5 active:scale-95 transition-transform"
+                >
+                  {copiedSql ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedSql ? "¡Copiado!" : "Copiar Script SQL"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSqlModal(false)}
+                  className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-gray-600 dark:text-gray-300"
+                >
+                  Cerrar
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

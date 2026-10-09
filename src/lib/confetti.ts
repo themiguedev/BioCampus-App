@@ -40,13 +40,26 @@ export function triggerLevelUpConfetti() {
 export function triggerBadgeConfetti() {
   try {
     confetti({
-      particleCount: 60,
+      particleCount: 50,
       angle: 90,
-      spread: 55,
+      spread: 60,
       origin: { y: 0.7 },
       colors: ["#ffd700", "#52b788", "#ffffff"],
+      ticks: 150,
     });
   } catch (e) {
     console.log("Confetti no disponible:", e);
   }
 }
+
+/**
+ * Detiene y limpia cualquier lluvia de confetti activa en pantalla.
+ */
+export function clearConfetti() {
+  try {
+    confetti.reset();
+  } catch (e) {
+    // ignore
+  }
+}
+
