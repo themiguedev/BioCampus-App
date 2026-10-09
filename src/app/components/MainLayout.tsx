@@ -76,6 +76,11 @@ export function MainLayout() {
     };
   }, [settingsOpen, navigate, location.pathname]);
 
+  // Scroll to top on page navigation
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.pathname]);
+
   // Check for app updates on mount
   useEffect(() => {
     async function checkForUpdates() {

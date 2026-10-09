@@ -74,7 +74,10 @@ export function Recycling() {
     { id: "3", type: "glass",   xp: 75, date: "Hace 2 días" },
   ]);
 
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     async function initLimit() {
       let uid = "guest";
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
@@ -128,86 +131,98 @@ export function Recycling() {
     initLimit();
   }, []);
 
+  const isLimitReached = dailyCount >= MAX_DAILY_RECYCLE;
+
   const handleRecycle = async () => {
-    if (!selectedType) return;
+    if (!selectedType || isSubmitting || isLimitReached) return;
     if (dailyCount >= MAX_DAILY_RECYCLE) {
-      toast.error(`Límite alcanzado ⚠️`, {
+      toast.error(`Límite diario alcanzado ⚠️`, {
+        id: "biocampus-recycle-toast",
         description: `Solo puedes registrar un máximo de ${MAX_DAILY_RECYCLE} reciclajes por día. ¡Vuelve mañana!`,
       });
       return;
     }
 
-    const found = wasteTypes.find((t) => t.type === selectedType)!;
-    confetti({
-      particleCount: 120,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"],
-    });
+    setIsSubmitting(true);
+    const chosenType = selectedType;
 
-    let insertedLogId = Date.now().toString();
-    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: logRes } = await supabase.from("recycling_logs").insert({
-            user_id: user.id,
-            material_type: selectedType,
-            weight_kg: 0.5,
-            points_earned: found.xp,
-          }).select("id").single();
+    try {
+      const found = wasteTypes.find((t) => t.type === chosenType)!;
+      confetti({
+        particleCount: 120,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"],
+      });
 
-          if (logRes?.id) insertedLogId = logRes.id;
+      let insertedLogId = Date.now().toString();
+      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data: logRes } = await supabase.from("recycling_logs").insert({
+              user_id: user.id,
+              material_type: chosenType,
+              weight_kg: 0.5,
+              points_earned: found.xp,
+            }).select("id").single();
 
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("points, kg_recycled")
-            .eq("id", user.id)
-            .single();
+            if (logRes?.id) insertedLogId = logRes.id;
 
-          if (profile) {
-            const newPoints = (profile.points || 0) + found.xp;
-            recordLifetimeXp(user.id, newPoints);
-            await supabase.from("profiles").update({
-              points: newPoints,
-              kg_recycled: Number(((profile.kg_recycled || 0) + 0.5).toFixed(2)),
-            }).eq("id", user.id);
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("points, kg_recycled")
+              .eq("id", user.id)
+              .single();
+
+            if (profile) {
+              const newPoints = (profile.points || 0) + found.xp;
+              recordLifetimeXp(user.id, newPoints);
+              localStorage.setItem("biocampus_user_points", String(newPoints));
+              await supabase.from("profiles").update({
+                points: newPoints,
+                kg_recycled: Number(((profile.kg_recycled || 0) + 0.5).toFixed(2)),
+              }).eq("id", user.id);
+            }
           }
+        } catch (err) {
+          console.error("Error al guardar reciclaje en Supabase:", err);
         }
-      } catch (err) {
-        console.error("Error al guardar reciclaje en Supabase:", err);
       }
+
+      const newCount = dailyCount + 1;
+      setDailyCount(newCount);
+      const todayKey = getTodayKey();
+      localStorage.setItem(`biocampus_recycle_count_${userId}_${todayKey}`, String(newCount));
+      incrementQuestProgress("recycling");
+      playEcoActionSound();
+
+      const remaining = MAX_DAILY_RECYCLE - newCount;
+      toast.success(`¡Reciclaje registrado con éxito! 🎉`, {
+        id: "biocampus-recycle-toast",
+        description: remaining > 0 
+          ? `Te quedan ${remaining} registro${remaining === 1 ? "" : "s"} disponible${remaining === 1 ? "" : "s"} hoy.`
+          : `Has completado el límite diario (${MAX_DAILY_RECYCLE}/${MAX_DAILY_RECYCLE}). ¡Excelente trabajo!`,
+      });
+
+      setHistory((prev) => [{ id: insertedLogId, type: chosenType, xp: found.xp, date: "Ahora" }, ...prev]);
+      setSelectedType(null);
+    } catch (err) {
+      console.error("Error en handleRecycle:", err);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const newCount = dailyCount + 1;
-    setDailyCount(newCount);
-    const todayKey = getTodayKey();
-    localStorage.setItem(`biocampus_recycle_count_${userId}_${todayKey}`, String(newCount));
-    incrementQuestProgress("recycling");
-    playEcoActionSound();
-
-    const remaining = MAX_DAILY_RECYCLE - newCount;
-    toast.success(`¡Reciclaje registrado con éxito! 🎉`, {
-      description: remaining > 0 
-        ? `Te quedan ${remaining} registro${remaining === 1 ? "" : "s"} disponible${remaining === 1 ? "" : "s"} hoy.`
-        : `Has completado el límite diario (${MAX_DAILY_RECYCLE}/${MAX_DAILY_RECYCLE}). ¡Excelente trabajo!`,
-    });
-
-    setHistory((prev) => [{ id: insertedLogId, type: selectedType, xp: found.xp, date: "Ahora" }, ...prev]);
-    setSelectedType(null);
   };
-
-  const isLimitReached = dailyCount >= MAX_DAILY_RECYCLE;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between">
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Reciclaje ♻️</h1>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Selecciona el tipo de material</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <EcoTooltip
             title="Límite y Puntos de Reciclaje"
             position="bottom"
@@ -215,7 +230,7 @@ export function Recycling() {
             icon="info"
             content={`Puedes registrar hasta ${MAX_DAILY_RECYCLE} reciclajes diarios en los contenedores correspondientes de URBE. Cada tipo otorga puntos XP y aporta al ranking ecológico.`}
           />
-          <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+          <div className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 ${
             isLimitReached
               ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
               : "bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border-[#52b788]/30"
@@ -288,11 +303,29 @@ export function Recycling() {
         >
           <Button
             onClick={handleRecycle}
-            disabled={!selectedType || isLimitReached}
-            className="w-full h-14 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white shadow-lg disabled:opacity-50 transition-all"
+            disabled={isLimitReached || !selectedType || isSubmitting}
+            className={`w-full h-14 rounded-xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 ${
+              isLimitReached
+                ? "bg-gray-400 dark:bg-gray-750 text-gray-200 dark:text-gray-400 cursor-not-allowed opacity-60 pointer-events-none"
+                : "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            }`}
           >
-            <Sparkles className="mr-2 h-5 w-5" />
-            {isLimitReached ? `Límite diario alcanzado (${MAX_DAILY_RECYCLE}/${MAX_DAILY_RECYCLE})` : "Registrar Reciclaje"}
+            {isLimitReached ? (
+              <>
+                <ShieldAlert className="mr-1 h-5 w-5" />
+                <span>Límite diario alcanzado ({MAX_DAILY_RECYCLE}/{MAX_DAILY_RECYCLE})</span>
+              </>
+            ) : isSubmitting ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1" />
+                <span>Registrando aporte...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-5 w-5" />
+                <span>Registrar Reciclaje</span>
+              </>
+            )}
           </Button>
         </motion.div>
       </motion.div>
@@ -424,7 +457,7 @@ export function Recycling() {
                         <p className="text-blue-700 dark:text-blue-400 text-[11px]">Botellas PET de agua/jugos, tapas, vasos plásticos descartables limpios.</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold bg-blue-500/20 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-full self-start sm:self-auto">
+                    <span className="text-[10px] font-semibold bg-blue-500/20 text-blue-800 dark:text-blue-200 px-2.5 py-1 rounded-full self-start sm:self-auto whitespace-nowrap shrink-0 inline-flex items-center">
                       50 XP / registro
                     </span>
                   </div>
@@ -440,7 +473,7 @@ export function Recycling() {
                         <p className="text-amber-700 dark:text-amber-400 text-[11px]">Hojas examen, fotocopias, carpetas de cartón, cuadernos sin espiral metálico.</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-1 rounded-full self-start sm:self-auto">
+                    <span className="text-[10px] font-semibold bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2.5 py-1 rounded-full self-start sm:self-auto whitespace-nowrap shrink-0 inline-flex items-center">
                       50 XP / registro
                     </span>
                   </div>
@@ -456,7 +489,7 @@ export function Recycling() {
                         <p className="text-emerald-700 dark:text-emerald-400 text-[11px]">Botellas de vidrio y frascos de alimento enjuagados (sin tapas metálicas).</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 px-2 py-1 rounded-full self-start sm:self-auto">
+                    <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-auto whitespace-nowrap shrink-0 inline-flex items-center">
                       75 XP / registro
                     </span>
                   </div>
@@ -472,7 +505,7 @@ export function Recycling() {
                         <p className="text-purple-700 dark:text-purple-400 text-[11px]">Cáscaras de frutas, borra de café, restos de verduras y residuos biodegradables.</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold bg-purple-500/20 text-purple-800 dark:text-purple-200 px-2 py-1 rounded-full self-start sm:self-auto">
+                    <span className="text-[10px] font-semibold bg-purple-500/20 text-purple-800 dark:text-purple-200 px-2.5 py-1 rounded-full self-start sm:self-auto whitespace-nowrap shrink-0 inline-flex items-center">
                       50 XP / registro
                     </span>
                   </div>
@@ -485,7 +518,7 @@ export function Recycling() {
         </GlassCard>
       </motion.div>
 
-      {/* Gráficas de Reciclaje (X = Día, Y = Cantidad) y Botón para Generar Reporte PDF */}
+      {/* Gráficas de Reciclaje (X = Día, Y = Cantidad) - [Reporte PDF deshabilitado temporalmente] */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}

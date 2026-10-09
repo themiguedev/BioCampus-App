@@ -9,16 +9,35 @@ import { APP_VERSION, APP_VERSION_CODE, UPDATE_CHECK_URL, RemoteVersionInfo } fr
 import { scheduleDailyEcoReminder, disableDailyEcoReminder } from "../../lib/notifications";
 import { isSoundEnabled, setSoundEnabled, playEcoActionSound } from "../../lib/audio";
 import { BioCampusLogo } from "./BioCampusLogo";
+import miguelImg from "../../assets/miguelangel.png";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
-const CREATORS = [
-  { name: "Miguelangel Contreras", role: "Desarrollador / Estudiante de URBE" },
-  { name: "Diego Gonzales",        role: "Desarrollador / Estudiante de URBE" },
-  { name: "Jesus Barboza",         role: "Desarrollador / Estudiante de URBE" },
+interface Creator {
+  name: string;
+  role: string;
+  avatar?: string;
+  orcid?: string;
+}
+
+const CREATORS: Creator[] = [
+  {
+    name: "Miguelangel Contreras",
+    role: "Desarrollador / Estudiante de URBE",
+    avatar: miguelImg,
+    orcid: "0009-0004-3485-1492",
+  },
+  {
+    name: "Diego Gonzales",
+    role: "Desarrollador / Estudiante de URBE",
+  },
+  {
+    name: "Jesus Barboza",
+    role: "Desarrollador / Estudiante de URBE",
+  },
 ];
 
 function SectionLabel({ children }: { children: string }) {
@@ -498,11 +517,40 @@ function NosotrosView() {
             >
               <SettingsRow>
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#52b788] to-[#2d7a4f] flex items-center justify-center text-white font-bold text-base flex-shrink-0 shadow-md">
-                    {c.name.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">{c.name}</p>
+                  {c.avatar ? (
+                    <img
+                      src={c.avatar}
+                      alt={c.name}
+                      className="w-12 h-12 rounded-full object-cover object-top flex-shrink-0 shadow-md ring-2 ring-[#52b788]/40 border-2 border-white dark:border-[#0f2e1f]"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#52b788] to-[#2d7a4f] flex items-center justify-center text-white font-bold text-base flex-shrink-0 shadow-md">
+                      {c.name.charAt(0)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc] leading-tight">{c.name}</p>
+                    {c.orcid && (
+                      <a
+                        href={`https://orcid.org/${c.orcid}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#2d7a4f] dark:text-[#52b788] hover:underline my-0.5 group"
+                        title="Ver perfil de ORCID"
+                      >
+                        <svg className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 256 256" fill="none">
+                          <circle cx="128" cy="128" r="128" fill="#A6CE39" />
+                          <path
+                            d="M86.35 186.26H63.63V77.74h22.72v108.52zM75 64.21a13.34 13.34 0 1 1 13.34-13.34A13.35 13.35 0 0 1 75 64.21zm121.34 71.7c0 32.84-18.72 50.35-47.53 50.35h-38.66V77.74h40.42c28.46 0 45.77 18.64 45.77 58.17zm-23.7 0c0-21.73-8.87-35.8-27.17-35.8h-12.6v71.6h12.6c18.3 0 27.17-14.07 27.17-35.8z"
+                            fill="#FFFFFF"
+                          />
+                        </svg>
+                        <span className="font-semibold">{c.orcid}</span>
+                        <span className="text-[10px] font-sans text-[#5a7a68] dark:text-[#8fcc9e] group-hover:text-[#2d7a4f] dark:group-hover:text-[#52b788]">
+                          (código orcid)
+                        </span>
+                      </a>
+                    )}
                     <p className="text-xs text-[#52b788] dark:text-[#52b788]">{c.role}</p>
                   </div>
                 </div>

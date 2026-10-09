@@ -85,11 +85,11 @@ export function GreenMetricCard() {
           </div>
 
           {/* Mini pill destacada */}
-          <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-            <span className="flex items-center gap-1 font-medium">
-              ♻️ Mayor fortaleza: <strong className="text-[#0f2e1f] dark:text-[#d8f3dc]">Residuos (1.550 pts)</strong>
+          <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+            <span className="flex items-center gap-1 font-medium min-w-0 truncate">
+              <span className="shrink-0">♻️</span> <span className="truncate">Mayor fortaleza: <strong className="text-[#0f2e1f] dark:text-[#d8f3dc]">Residuos (1.550 pts)</strong></span>
             </span>
-            <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+            <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 whitespace-nowrap shrink-0">
               Líder Occidente
             </span>
           </div>

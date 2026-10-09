@@ -164,7 +164,7 @@ function PodiumCard({ user, onSelect }: { user: User; onSelect: (u: User) => voi
         {user.pet && (
           <div
             onClick={() => onSelect(user)}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 mt-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 shadow-xs cursor-pointer hover:bg-emerald-500/25 active:scale-95 transition-all"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 mt-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 shadow-xs cursor-pointer hover:bg-emerald-500/25 active:scale-95 transition-all whitespace-nowrap shrink-0"
             title={`Mascota acompañante: ${user.petName}`}
           >
             <span className="text-xs leading-none">{user.pet}</span>

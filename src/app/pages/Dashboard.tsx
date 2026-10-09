@@ -424,21 +424,21 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1 shrink-0">
               {campusWeather?.isRainingSoon ? (
-                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-full border border-blue-500/30 flex items-center gap-1">
+                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-full border border-blue-500/30 flex items-center gap-1 whitespace-nowrap shrink-0">
                   🌧️ Prob. {campusWeather.rainProb}%
                 </span>
               ) : campusWeather?.isCoolTemp ? (
-                <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/30 flex items-center gap-1">
+                <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/30 flex items-center gap-1 whitespace-nowrap shrink-0">
                   🍃 Clima Fresco
                 </span>
               ) : (
-                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/30 flex items-center gap-1">
+                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/30 flex items-center gap-1 whitespace-nowrap shrink-0">
                   ☀️ {campusWeather?.apparentTemp ?? 34}°C
                 </span>
               )}
-              <span className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788] group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+              <span className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788] group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5 whitespace-nowrap shrink-0">
                 Ver detalle <ChevronRight className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -463,24 +463,24 @@ export function Dashboard() {
         transition={{ delay: 0.2 }}
       >
         <GlassCard className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md shrink-0">
                 <Target className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Misiones Semanales 🎯</h3>
+                  <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc] truncate">Misiones Semanales 🎯</h3>
                   <EcoTooltip
                     title="Misiones Ecológicas"
                     position="bottom"
                     content="Retos ecológicos diseñados para motivar hábitos verdes en el campus. Reclama tu recompensa en XP al cumplir cada objetivo."
                   />
                 </div>
-                <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">Completa tareas y gana XP extra</p>
+                <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">Completa tareas y gana XP extra</p>
               </div>
             </div>
-            <span className="text-xs font-bold text-[#2d7a4f] dark:text-[#52b788] bg-[#52b788]/15 px-2.5 py-1 rounded-full border border-[#52b788]/30">
+            <span className="text-xs font-bold text-[#2d7a4f] dark:text-[#52b788] bg-[#52b788]/15 px-2.5 py-1 rounded-full border border-[#52b788]/30 whitespace-nowrap shrink-0">
               Renuevan en 4d
             </span>
           </div>

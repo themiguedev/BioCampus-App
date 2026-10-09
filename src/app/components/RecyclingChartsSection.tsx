@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { GlassCard } from "./GlassCard";
-import { Button } from "./ui/button";
+// import { Button } from "./ui/button"; // Deshabilitado temporalmente (función PDF)
 import {
   ResponsiveContainer,
   BarChart,
@@ -18,7 +18,7 @@ import {
   Calendar,
   Layers,
   Sparkles,
-  FileDown,
+  // FileDown, // Deshabilitado temporalmente (función PDF)
   ChevronDown,
   ChevronUp,
   Award,
@@ -27,12 +27,12 @@ import {
   Package,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import confetti from "canvas-confetti";
-import { toast } from "sonner";
-import { Capacitor } from "@capacitor/core";
-import { triggerHapticSelection, triggerHapticSuccess } from "../../lib/haptics";
+// import confetti from "canvas-confetti"; // Deshabilitado temporalmente (función PDF)
+// import { toast } from "sonner"; // Deshabilitado temporalmente (función PDF)
+// import { Capacitor } from "@capacitor/core"; // Deshabilitado temporalmente (función PDF)
+import { triggerHapticSelection } from "../../lib/haptics";
 import {
-  generateRecyclingPdfReport,
+  // generateRecyclingPdfReport, // Deshabilitado temporalmente (función PDF)
   RecyclingDayData,
   MaterialTotalData,
 } from "../../lib/recyclingReportPdf";
@@ -134,7 +134,7 @@ export function RecyclingChartsSection({
 }: RecyclingChartsSectionProps) {
   const [activeTab, setActiveTab] = useState<ChartTab>("both");
   const [showDetailList, setShowDetailList] = useState<boolean>(false);
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
+  // const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false); // Deshabilitado temporalmente (función PDF)
 
   // 0 = Lun, 6 = Dom
   const todayDayIndex = (new Date().getDay() + 6) % 7;
@@ -231,7 +231,8 @@ export function RecyclingChartsSection({
     [materialTotals]
   );
 
-  // Generador de reporte PDF
+  /*
+  // Generador de reporte PDF (Deshabilitado temporalmente)
   const handleGenerateReport = async () => {
     triggerHapticSuccess();
     setIsGeneratingPdf(true);
@@ -277,6 +278,7 @@ export function RecyclingChartsSection({
       setIsGeneratingPdf(false);
     }
   };
+  */
 
   return (
     <div className="space-y-4">
@@ -362,22 +364,22 @@ export function RecyclingChartsSection({
               transition={{ duration: 0.3 }}
               className="p-4 rounded-2xl bg-white/50 dark:bg-black/20 border border-[#52b788]/20"
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#2d7a4f]/15 text-[#2d7a4f] dark:text-[#52b788] flex items-center justify-center font-bold text-xs">
+              <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-lg bg-[#2d7a4f]/15 text-[#2d7a4f] dark:text-[#52b788] flex items-center justify-center font-bold text-xs shrink-0">
                     ♻️
                   </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc]">
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                       1. Cantidad de Residuos por Día
                     </h4>
-                    <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-                      X = Día de la semana · Y = Cantidad de unidades recicladas
+                    <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+                      X = Día · Y = Unidades recicladas
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border border-[#52b788]/30">
+                <div className="shrink-0 text-right">
+                  <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border border-[#52b788]/30">
                     Total: {totalWeeklyQuantity} unid.
                   </span>
                 </div>
@@ -424,12 +426,12 @@ export function RecyclingChartsSection({
                 </ResponsiveContainer>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] pt-2 border-t border-black/5 dark:border-white/5">
-                <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block" />
-                  Día actual (Hoy)
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] pt-2 border-t border-black/5 dark:border-white/5">
+                <span className="flex items-center gap-1 min-w-0 truncate">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block shrink-0" />
+                  <span className="truncate">Día actual (Hoy)</span>
                 </span>
-                <span className="font-semibold text-[#2d7a4f] dark:text-[#52b788]">
+                <span className="font-semibold text-[#2d7a4f] dark:text-[#52b788] whitespace-nowrap shrink-0">
                   Promedio: {(totalWeeklyQuantity / 7).toFixed(1)} unid./día
                 </span>
               </div>
@@ -444,22 +446,22 @@ export function RecyclingChartsSection({
               transition={{ duration: 0.3 }}
               className="p-4 rounded-2xl bg-white/50 dark:bg-black/20 border border-blue-500/20"
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
+              <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs shrink-0">
                     ⚡
                   </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc]">
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                       2. Cantidad de XP Obtenido por Día
                     </h4>
-                    <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-                      X = Día de la semana · Y = Cantidad de XP ganada
+                    <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+                      X = Día · Y = XP ganada
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+                <div className="shrink-0 text-right">
+                  <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                     Total: +{totalWeeklyXp} XP
                   </span>
                 </div>
@@ -500,12 +502,12 @@ export function RecyclingChartsSection({
                 </ResponsiveContainer>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] pt-2 border-t border-black/5 dark:border-white/5">
-                <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
-                  Curva de ganancia de experiencia diaria
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] pt-2 border-t border-black/5 dark:border-white/5">
+                <span className="flex items-center gap-1 min-w-0 truncate">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block shrink-0" />
+                  <span className="truncate">Curva de experiencia diaria</span>
                 </span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">
+                <span className="font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
                   Semanal: +{totalWeeklyXp} XP
                 </span>
               </div>
@@ -515,11 +517,11 @@ export function RecyclingChartsSection({
 
         {/* Resumen de Gráficas Totales por Material */}
         <div className="mt-5 pt-4 border-t border-black/10 dark:border-white/10">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5" /> Totales Acumulados por Categoría
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 mb-3">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-1.5 min-w-0 truncate">
+              <Award className="w-3.5 h-3.5 shrink-0" /> Totales Acumulados por Categoría
             </h4>
-            <span className="text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e]">
+            <span className="text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e] whitespace-nowrap shrink-0">
               Total: {totalAllQuantity} items ({totalAllXp} XP)
             </span>
           </div>
@@ -546,8 +548,9 @@ export function RecyclingChartsSection({
         </div>
 
         {/* ============================================================== */}
-        {/* BOTÓN ABAJO PARA GENERAR REPORTE EN PDF */}
+        {/* BOTÓN PARA GENERAR REPORTE EN PDF (DESHABILITADO TEMPORALMENTE) */}
         {/* ============================================================== */}
+        {/* 
         <div className="mt-6 pt-4 border-t border-black/10 dark:border-white/10">
           <Button
             onClick={handleGenerateReport}
@@ -575,6 +578,7 @@ export function RecyclingChartsSection({
             Descarga un documento oficial con las gráficas diarias (X=Día, Y=Cantidad), gráficas totales y certificación UI GreenMetric.
           </p>
         </div>
+        */}
       </GlassCard>
 
       {/* Historial Detallado Colapsable (para consulta individual opcional) */}

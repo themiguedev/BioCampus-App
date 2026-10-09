@@ -46,12 +46,14 @@ export function GreenAreas() {
   const [selectedAction, setSelectedAction] = useState<ActionType | null>(null);
   const [userId, setUserId] = useState<string>("guest");
   const [dailyCount, setDailyCount] = useState<number>(0);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [history, setHistory] = useState<GreenAction[]>([
     { id: "1", type: "water", xp: 60, date: "Hace 3 horas", description: "Riego de plantas en Jardín A" },
     { id: "2", type: "clean", xp: 80, date: "Ayer",         description: "Limpieza de zona verde principal" },
   ]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     async function initLimit() {
       let uid = "guest";
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
@@ -67,70 +69,98 @@ export function GreenAreas() {
       if (stored) {
         setDailyCount(parseInt(stored, 10) || 0);
       }
+
+      const storedHistory = localStorage.getItem(`biocampus_green_history_${uid}`);
+      if (storedHistory) {
+        try {
+          const parsed = JSON.parse(storedHistory);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setHistory(parsed);
+          }
+        } catch (e) {}
+      }
     }
     initLimit();
   }, []);
 
+  const isLimitReached = dailyCount >= MAX_DAILY_GREEN;
+
   const handleAction = async () => {
-    if (!selectedAction) return;
+    if (!selectedAction || isSubmitting || isLimitReached) return;
     if (dailyCount >= MAX_DAILY_GREEN) {
-      toast.error(`Límite alcanzado ⚠️`, {
+      toast.error(`Límite diario alcanzado ⚠️`, {
+        id: "biocampus-green-toast",
         description: `Solo puedes realizar un máximo de ${MAX_DAILY_GREEN} acciones de áreas verdes por día. ¡Vuelve mañana!`,
       });
       return;
     }
 
-    const found = actions.find((a) => a.type === selectedAction)!;
-    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"] });
+    setIsSubmitting(true);
+    const chosenAction = selectedAction;
 
-    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("points")
-            .eq("id", user.id)
-            .single();
+    try {
+      const found = actions.find((a) => a.type === chosenAction)!;
+      confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"] });
 
-          if (profile) {
-            const newPoints = (profile.points || 0) + found.xp;
-            recordLifetimeXp(user.id, newPoints);
-            await supabase.from("profiles").update({
-              points: newPoints,
-            }).eq("id", user.id);
+      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("points")
+              .eq("id", user.id)
+              .single();
+
+            if (profile) {
+              const newPoints = (profile.points || 0) + found.xp;
+              recordLifetimeXp(user.id, newPoints);
+              localStorage.setItem("biocampus_user_points", String(newPoints));
+              await supabase.from("profiles").update({
+                points: newPoints,
+              }).eq("id", user.id);
+            }
           }
+        } catch (err) {
+          console.error("Error al actualizar puntos de área verde en Supabase:", err);
         }
-      } catch (err) {
-        console.error("Error al actualizar puntos de área verde en Supabase:", err);
       }
+
+      const newCount = dailyCount + 1;
+      setDailyCount(newCount);
+      const todayKey = getTodayKey();
+      localStorage.setItem(`biocampus_green_count_${userId}_${todayKey}`, String(newCount));
+      incrementQuestProgress("green");
+      playEcoActionSound();
+
+      const remaining = MAX_DAILY_GREEN - newCount;
+      toast.success(`¡Acción registrada con éxito! 🌿`, {
+        id: "biocampus-green-toast",
+        description: remaining > 0
+          ? `Te quedan ${remaining} acción${remaining === 1 ? "" : "es"} disponible${remaining === 1 ? "" : "s"} hoy.`
+          : `Has completado el límite diario (${MAX_DAILY_GREEN}/${MAX_DAILY_GREEN}). ¡Gracias por cuidar el campus!`,
+      });
+
+      const newHistoryItem: GreenAction = {
+        id: Date.now().toString(),
+        type: chosenAction,
+        xp: found.xp,
+        date: "Ahora",
+        description: `${found.label} en ${chosenAction === "water" ? "Jardín B" : "Zona recreativa"}`,
+      };
+      const updatedHistory = [newHistoryItem, ...history];
+      setHistory(updatedHistory);
+      try {
+        localStorage.setItem(`biocampus_green_history_${userId}`, JSON.stringify(updatedHistory.slice(0, 30)));
+      } catch (e) {}
+
+      setSelectedAction(null);
+    } catch (err) {
+      console.error("Error en handleAction:", err);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const newCount = dailyCount + 1;
-    setDailyCount(newCount);
-    const todayKey = getTodayKey();
-    localStorage.setItem(`biocampus_green_count_${userId}_${todayKey}`, String(newCount));
-    incrementQuestProgress("green");
-    playEcoActionSound();
-
-    const remaining = MAX_DAILY_GREEN - newCount;
-    toast.success(`¡Acción registrada con éxito! 🌿`, {
-      description: remaining > 0
-        ? `Te quedan ${remaining} acción${remaining === 1 ? "" : "es"} disponible${remaining === 1 ? "" : "s"} hoy.`
-        : `Has completado el límite diario (${MAX_DAILY_GREEN}/${MAX_DAILY_GREEN}). ¡Gracias por cuidar el campus!`,
-    });
-
-    setHistory([{
-      id: Date.now().toString(),
-      type: selectedAction,
-      xp: found.xp,
-      date: "Ahora",
-      description: `${found.label} en ${selectedAction === "water" ? "Jardín B" : "Zona recreativa"}`,
-    }, ...history]);
-    setSelectedAction(null);
   };
-
-  const isLimitReached = dailyCount >= MAX_DAILY_GREEN;
 
   return (
     <div className="space-y-6">
@@ -149,7 +179,7 @@ export function GreenAreas() {
           </div>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Cuida las zonas verdes del campus</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <EcoTooltip
             title="Límite Diario de Acciones"
             position="bottom"
@@ -157,7 +187,7 @@ export function GreenAreas() {
             icon="help"
             content={`Puedes registrar hasta ${MAX_DAILY_GREEN} acciones ecológicas por día en jardines y áreas verdes. Al medianoche se reinicia tu cupo diario.`}
           />
-          <div className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+          <div className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 ${
             isLimitReached
               ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
               : "bg-[#2d7a4f]/10 text-[#2d7a4f] dark:text-[#52b788] border-[#52b788]/30"
@@ -226,11 +256,29 @@ export function GreenAreas() {
         >
           <Button
             onClick={handleAction}
-            disabled={!selectedAction || isLimitReached}
-            className="w-full h-14 rounded-xl bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white shadow-lg disabled:opacity-50"
+            disabled={isLimitReached || !selectedAction || isSubmitting}
+            className={`w-full h-14 rounded-xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 ${
+              isLimitReached
+                ? "bg-gray-400 dark:bg-gray-750 text-gray-200 dark:text-gray-400 cursor-not-allowed opacity-60 pointer-events-none"
+                : "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] hover:from-[#1f5a38] hover:to-[#2d7a4f] text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            }`}
           >
-            <Sparkles className="mr-2 h-5 w-5" />
-            {isLimitReached ? `Límite diario alcanzado (${MAX_DAILY_GREEN}/${MAX_DAILY_GREEN})` : "Registrar Acción"}
+            {isLimitReached ? (
+              <>
+                <ShieldAlert className="mr-1 h-5 w-5" />
+                <span>Límite diario alcanzado ({MAX_DAILY_GREEN}/{MAX_DAILY_GREEN})</span>
+              </>
+            ) : isSubmitting ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1" />
+                <span>Registrando acción...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-5 w-5" />
+                <span>Registrar Acción</span>
+              </>
+            )}
           </Button>
         </motion.div>
       </motion.div>

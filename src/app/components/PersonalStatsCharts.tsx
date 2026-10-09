@@ -393,21 +393,21 @@ export function PersonalStatsCharts({
             transition={{ duration: 0.3 }}
             className="p-4 rounded-2xl bg-white/60 dark:bg-white/5 border border-[#52b788]/20 shadow-sm"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#2d7a4f]/15 dark:bg-[#52b788]/20 flex items-center justify-center text-[#2d7a4f] dark:text-[#52b788]">
+            <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-7 h-7 rounded-lg bg-[#2d7a4f]/15 dark:bg-[#52b788]/20 flex items-center justify-center text-[#2d7a4f] dark:text-[#52b788] shrink-0">
                   <Recycle className="w-4 h-4" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc]">
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                     1. Cantidad de Reciclaje por Día
                   </h4>
-                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
                     Eje X: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Día</span> · Eje Y: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Cantidad (kg)</span>
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#2d7a4f] dark:text-[#52b788] bg-[#52b788]/15 px-2.5 py-1 rounded-xl">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-[#2d7a4f] dark:text-[#52b788] bg-[#52b788]/15 px-2.5 py-1 rounded-xl shrink-0">
                 {totalRecycledWeek} kg sem.
               </span>
             </div>
@@ -445,10 +445,9 @@ export function PersonalStatsCharts({
             </div>
 
             {/* Resumen eje de gráfica 1 */}
-            <div className="flex items-center justify-between pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-              <span>X: Lunes a Domingo</span>
-              <span>Y: Cantidad de kg reciclados</span>
-              <span className="font-semibold text-[#2d7a4f] dark:text-[#52b788]">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+              <span className="truncate">X: Lun a Dom · Y: kg</span>
+              <span className="font-semibold text-[#2d7a4f] dark:text-[#52b788] whitespace-nowrap shrink-0">
                 Pico: {maxRecycling} kg
               </span>
             </div>
@@ -463,21 +462,21 @@ export function PersonalStatsCharts({
             transition={{ duration: 0.3 }}
             className="p-4 rounded-2xl bg-white/60 dark:bg-white/5 border border-orange-500/20 shadow-sm"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-orange-500/15 flex items-center justify-center text-orange-600 dark:text-orange-400">
+            <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-7 h-7 rounded-lg bg-orange-500/15 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0">
                   <Flame className="w-4 h-4" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc]">
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                     2. Cantidad de Racha Diaria
                   </h4>
-                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
                     Eje X: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Día</span> · Eje Y: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Cantidad (días)</span>
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-500/15 px-2.5 py-1 rounded-xl">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-500/15 px-2.5 py-1 rounded-xl shrink-0">
                 {streak} {streak === 1 ? "día activo" : "días activos"}
               </span>
             </div>
@@ -524,10 +523,9 @@ export function PersonalStatsCharts({
             </div>
 
             {/* Resumen eje de gráfica 2 */}
-            <div className="flex items-center justify-between pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-              <span>X: Lunes a Domingo</span>
-              <span>Y: Cantidad de días continuos</span>
-              <span className="font-semibold text-orange-600 dark:text-orange-400">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+              <span className="truncate">X: Lun a Dom · Y: días</span>
+              <span className="font-semibold text-orange-600 dark:text-orange-400 whitespace-nowrap shrink-0">
                 Racha actual: {streak}d 🔥
               </span>
             </div>
@@ -542,21 +540,21 @@ export function PersonalStatsCharts({
             transition={{ duration: 0.3 }}
             className="p-4 rounded-2xl bg-white/60 dark:bg-white/5 border border-amber-500/20 shadow-sm"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400">
+            <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc]">
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                     3. Cantidad de Puntos de Cada Día
                   </h4>
-                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-                    Eje X: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Día</span> · Eje Y: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Cantidad (XP de cada día)</span>
+                  <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+                    Eje X: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Día</span> · Eje Y: <span className="font-semibold text-[#0f2e1f] dark:text-[#d8f3dc]">Cantidad (XP/día)</span>
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-xl">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-xl shrink-0">
                 +{todayPoints} XP hoy
               </span>
             </div>
@@ -594,11 +592,10 @@ export function PersonalStatsCharts({
             </div>
 
             {/* Resumen eje de gráfica 3 */}
-            <div className="flex items-center justify-between pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
-              <span>X: Lunes a Domingo</span>
-              <span>Y: Puntos XP ganados por día</span>
-              <span className="font-semibold text-amber-600 dark:text-amber-400">
-                Pico: {maxPoints} XP · Total sem: +{totalPointsWeek} XP
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#d8f3dc]/50 dark:border-[#163f28]/50 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
+              <span className="truncate">X: Lun a Dom · Y: XP</span>
+              <span className="font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0">
+                Pico: +{maxPoints} XP · Total: +{totalPointsWeek} XP
               </span>
             </div>
           </motion.div>

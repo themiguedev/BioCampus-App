@@ -12,6 +12,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       visibleToasts={1}
       duration={2500}
+      closeButton
+      offset="16px"
       style={
         {
           "--normal-bg": "var(--popover)",
