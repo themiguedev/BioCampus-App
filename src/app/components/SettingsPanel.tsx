@@ -10,6 +10,8 @@ import { scheduleDailyEcoReminder, disableDailyEcoReminder } from "../../lib/not
 import { isSoundEnabled, setSoundEnabled, playEcoActionSound } from "../../lib/audio";
 import { BioCampusLogo } from "./BioCampusLogo";
 import miguelImg from "../../assets/miguelangel.png";
+import jesusImg from "../../assets/jesusbarboza.png";
+import diegoImg from "../../assets/diegogonzales.png";
 
 interface Props {
   open: boolean;
@@ -33,10 +35,14 @@ const CREATORS: Creator[] = [
   {
     name: "Diego Gonzales",
     role: "Desarrollador / Estudiante de URBE",
+    avatar: diegoImg,
+    orcid: "0009-0008-1135-7327",
   },
   {
     name: "Jesus Barboza",
     role: "Desarrollador / Estudiante de URBE",
+    avatar: jesusImg,
+    orcid: "0009-0004-4299-555X",
   },
 ];
 
