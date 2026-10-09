@@ -4,7 +4,7 @@ import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { BioCampusLogo } from "../components/BioCampusLogo";
-import { Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, User, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase } from "../../lib/supabase";
 
@@ -12,6 +12,11 @@ export function Login() {
   const navigate = useNavigate();
   const [isLogin, setIsLogin] = useState(true);
   const [isForgot, setIsForgot] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -21,8 +26,25 @@ export function Login() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    // Escuchar eventos de autenticación de Supabase (especialmente recuperación de clave)
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setIsRecoveryMode(true);
+        setIsForgot(false);
+        setCheckingSession(false);
+      }
+    });
+
     async function checkExistingSession() {
       try {
+        const hash = window.location.hash || "";
+        if (hash.includes("type=recovery")) {
+          setIsRecoveryMode(true);
+          setIsForgot(false);
+          setCheckingSession(false);
+          return;
+        }
+
         const localActive = localStorage.getItem("biocampus-session-active");
         if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
           const { data: { session } } = await supabase.auth.getSession();
@@ -42,6 +64,10 @@ export function Login() {
       }
     }
     checkExistingSession();
+
+    return () => {
+      authListener?.subscription?.unsubscribe();
+    };
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,7 +75,37 @@ export function Login() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    // Flujo de recuperación de contraseña
+    // Flujo de guardar nueva contraseña en modo recuperación
+    if (isRecoveryMode) {
+      if (newPassword.length < 6) {
+        setErrorMsg("La nueva contraseña debe tener al menos 6 caracteres.");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setErrorMsg("Las contraseñas no coinciden. Por favor verifícalas.");
+        return;
+      }
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+        setSuccessMsg("¡Contraseña restablecida con éxito! Ya puedes iniciar sesión con tu nueva contraseña.");
+        setIsRecoveryMode(false);
+        setIsLogin(true);
+        setNewPassword("");
+        setConfirmPassword("");
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, document.title, window.location.pathname);
+        }
+      } catch (err: any) {
+        setErrorMsg(err?.message || "No se pudo actualizar la contraseña. El enlace puede haber caducado.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Flujo de solicitud de correo de recuperación de contraseña
     if (isForgot) {
       if (!email || !email.includes("@")) {
         setErrorMsg("Por favor ingresa un correo electrónico válido.");
@@ -59,7 +115,7 @@ export function Login() {
       try {
         if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
           const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-            redirectTo: `${window.location.origin}/`,
+            redirectTo: "https://themiguedev.github.io/biocampus-download/",
           });
           if (error) throw error;
         }
@@ -150,14 +206,22 @@ export function Login() {
         {/* Login Card */}
         <GlassCard className="p-8">
           <h2 className="text-2xl font-bold text-center mb-6 text-[#0f2e1f] dark:text-[#d8f3dc]">
-            {isForgot
+            {isRecoveryMode
+              ? "Restablecer Contraseña"
+              : isForgot
               ? "Recuperar Contraseña"
               : isLogin
               ? "Iniciar Sesión"
               : "Crear Cuenta"}
           </h2>
 
-          {isForgot && (
+          {isRecoveryMode && (
+            <p className="text-xs text-center text-[#5a7a68] dark:text-[#8fcc9e] -mt-3 mb-5 leading-relaxed">
+              Ingresa tu nueva contraseña para volver a acceder a tu cuenta de BioCampus.
+            </p>
+          )}
+
+          {isForgot && !isRecoveryMode && (
             <p className="text-xs text-center text-[#5a7a68] dark:text-[#8fcc9e] -mt-3 mb-5 leading-relaxed">
               Ingresa tu correo institucional o personal para recibir las instrucciones de restablecimiento.
             </p>
@@ -178,74 +242,132 @@ export function Login() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && !isForgot && (
-              <div className="space-y-2">
-                <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
-                  Nombre Completo
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
-                  <Input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Tu nombre completo"
-                    className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
-                Correo Electrónico
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@urbe.edu.ve"
-                  className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
-                />
-              </div>
-            </div>
-
-            {!isForgot && (
-              <div className="space-y-2">
-                <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
-                  <Input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
-                  />
-                </div>
-                {isLogin && (
-                  <div className="flex justify-end pt-1">
+            {isRecoveryMode ? (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                    Nueva Contraseña
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                    <Input
+                      type={showNewPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Mínimo 6 caracteres"
+                      className="pl-10 pr-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                    />
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsForgot(true);
-                        setErrorMsg(null);
-                        setSuccessMsg(null);
-                      }}
-                      className="text-xs text-[#2d7a4f] dark:text-[#52b788] hover:underline font-semibold"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a7a68] dark:text-[#8fcc9e] p-1"
+                      title="Mostrar/ocultar contraseña"
                     >
-                      ¿Olvidaste tu contraseña?
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                    Confirmar Nueva Contraseña
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                    <Input
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repite tu nueva contraseña"
+                      className="pl-10 pr-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a7a68] dark:text-[#8fcc9e] p-1"
+                      title="Mostrar/ocultar contraseña"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {!isLogin && !isForgot && (
+                  <div className="space-y-2">
+                    <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                      Nombre Completo
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                      <Input
+                        type="text"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Tu nombre completo"
+                        className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                      />
+                    </div>
+                  </div>
                 )}
-              </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                    Correo Electrónico
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                    <Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="tu@urbe.edu.ve"
+                      className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                    />
+                  </div>
+                </div>
+
+                {!isForgot && (
+                  <div className="space-y-2">
+                    <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                      Contraseña
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                      <Input
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                      />
+                    </div>
+                    {isLogin && (
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsForgot(true);
+                            setErrorMsg(null);
+                            setSuccessMsg(null);
+                          }}
+                          className="text-xs text-[#2d7a4f] dark:text-[#52b788] hover:underline font-semibold"
+                        >
+                          ¿Olvidaste tu contraseña?
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
 
             <Button
@@ -255,6 +377,8 @@ export function Login() {
             >
               {loading
                 ? "Cargando..."
+                : isRecoveryMode
+                ? "Guardar Nueva Contraseña"
                 : isForgot
                 ? "Enviar Enlace de Recuperación"
                 : isLogin
@@ -264,7 +388,20 @@ export function Login() {
           </form>
 
           <div className="mt-6 text-center">
-            {isForgot ? (
+            {isRecoveryMode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRecoveryMode(false);
+                  setIsLogin(true);
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                }}
+                className="text-sm font-semibold text-[#2d7a4f] dark:text-[#52b788] hover:underline"
+              >
+                ← Cancelar y volver a Iniciar Sesión
+              </button>
+            ) : isForgot ? (
               <button
                 type="button"
                 onClick={() => {

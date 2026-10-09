@@ -18,6 +18,7 @@ interface Report {
   role: string;
   location: string;
   text: string;
+  timestamp: number;
   timeAgo: string;
   category: "reciclar" | "regar" | "limpiar" | "otro";
   xpReward: number;
@@ -80,69 +81,15 @@ function isFictitious(authorName: string): boolean {
   return FICTITIOUS_NAMES.some((fake) => lower.includes(fake));
 }
 
-// SOLO USUARIOS REALES REGISTRADOS EN SUPABASE (Miguelangel, Jesus Barboza, Diego, Maikel)
-const REAL_SEED_REPORTS: Report[] = [
-  {
-    id: "rep-real-1",
-    author: "Miguelangel",
-    avatar: "🌱", // Se actualiza dinámicamente con su foto real de Supabase
-    role: "Líder Eco · BioCampus URBE",
-    location: "Plaza de los Estudiantes · Bloque G",
-    text: "Acabamos de depositar botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
-    timeAgo: "hace 18 min",
-    category: "reciclar",
-    xpReward: 35,
-    validations: 14,
-    validated: false,
-    reactions: { leaf: 19, heart: 12, clap: 8 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-real-2",
-    author: "Jesus Barboza",
-    avatar: "🐉",
-    role: "Comunidad Activa · BioCampus URBE",
-    location: "Bloque F · Aulas Piso 2",
-    text: "Inspección al cierre de turno: se verificó el apagado de proyectores multimedia y los 3 aires acondicionados en las aulas 201 y 204 que quedaron desocupadas. Ahorro de energía en horas pico. 🔌💡",
-    timeAgo: "hace 45 min",
-    category: "otro",
-    xpReward: 30,
-    validations: 12,
-    validated: false,
-    reactions: { leaf: 18, heart: 12, clap: 7 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-real-3",
-    author: "Diego",
-    avatar: "🌱",
-    role: "Estudiante · BioCampus URBE",
-    location: "Biblioteca Dr. Nectario Andrade Labarca",
-    text: "Traje guías de estudio, copias y borradores de proyectos del trimestre pasado al contenedor azul de reciclaje en la entrada de la Biblioteca. Recuerden no mezclar con vasos plásticos. 📄📚",
-    timeAgo: "hace 1 h",
-    category: "reciclar",
-    xpReward: 25,
-    validations: 9,
-    validated: false,
-    reactions: { leaf: 12, heart: 8, clap: 4 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-  {
-    id: "rep-real-4",
-    author: "Maikel",
-    avatar: "💻",
-    role: "Estudiante · BioCampus URBE",
-    location: "Laboratorios de Computación · Bloque G",
-    text: "Campaña de reciclaje de cables USB en desuso, placas viejas y componentes defectuosos en el laboratorio de telemática. Se recolectó chatarra electrónica para disposición adecuada y segura. 💻🔌",
-    timeAgo: "hace 2 h",
-    category: "reciclar",
-    xpReward: 35,
-    validations: 10,
-    validated: false,
-    reactions: { leaf: 14, heart: 9, clap: 5 },
-    myReactions: { leaf: false, heart: false, clap: false },
-  },
-];
+function formatMaterialLabel(material: string): string {
+  switch (material) {
+    case "plastic": return "plástico";
+    case "glass": return "vidrio";
+    case "paper": return "papel y cartón";
+    case "organic": return "residuos orgánicos";
+    default: return material;
+  }
+}
 
 function resolveAvatarDisplay(avatar: string | null | undefined): { isImage: boolean; content: string } {
   if (!avatar) return { isImage: false, content: "🌱" };
@@ -155,33 +102,119 @@ function resolveAvatarDisplay(avatar: string | null | undefined): { isImage: boo
   return { isImage: false, content: avatar };
 }
 
-function formatMaterialLabel(material: string): string {
-  switch (material) {
-    case "plastic": return "plástico";
-    case "glass": return "vidrio";
-    case "paper": return "papel y cartón";
-    case "organic": return "residuos orgánicos";
-    default: return material;
-  }
-}
-
-function formatRelativeTime(dateStr: string): string {
+function formatRelativeTime(dateInput: string | number): string {
   try {
-    const diffMs = Date.now() - new Date(dateStr).getTime();
+    const timeMs = typeof dateInput === "number" ? dateInput : new Date(dateInput).getTime();
+    if (isNaN(timeMs) || timeMs <= 0) return "reciente";
+    const diffMs = Math.max(0, Date.now() - timeMs);
     const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 60) return `hace ${Math.max(1, diffMins)} min`;
+    if (diffMins < 1) return "hace un momento";
+    if (diffMins < 60) return `hace ${diffMins} min`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `hace ${diffHours} h`;
     const diffDays = Math.floor(diffHours / 24);
     if (diffDays === 1) return "ayer";
-    return `hace ${diffDays} días`;
+    if (diffDays < 30) return `hace ${diffDays} días`;
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffMonths === 1) return "hace 1 mes";
+    return `hace ${diffMonths} meses`;
   } catch (e) {
     return "reciente";
   }
 }
 
+function getSeedBaseTime(): number {
+  try {
+    const stored = localStorage.getItem("biocampus_seed_base_time");
+    if (stored) {
+      const ts = Number(stored);
+      // Mantener la referencia temporal estable durante la sesión (hasta 6 horas)
+      if (!isNaN(ts) && ts > 0 && Date.now() - ts < 6 * 3600 * 1000) {
+        return ts;
+      }
+    }
+  } catch (e) {}
+  const now = Date.now();
+  try {
+    localStorage.setItem("biocampus_seed_base_time", String(now));
+  } catch (e) {}
+  return now;
+}
+
+// SOLO USUARIOS REALES REGISTRADOS EN SUPABASE (Miguelangel, Jesus Barboza, Diego, Maikel)
+function getInitialSeedReports(baseTime: number = getSeedBaseTime()): Report[] {
+  return [
+    {
+      id: "rep-real-1",
+      author: "Miguelangel",
+      avatar: "🌱", // Se actualiza dinámicamente con su foto real de Supabase
+      role: "Líder Eco · BioCampus URBE",
+      location: "Plaza de los Estudiantes · Bloque G",
+      text: "Acabamos de depositar botellas plásticas PET y tapas en el módulo de reciclaje de la Plaza de los Estudiantes tras la jornada de clases. ¡Poco a poco el campus se mantiene más limpio! 🥤♻️",
+      timestamp: baseTime - 18 * 60 * 1000,
+      timeAgo: formatRelativeTime(baseTime - 18 * 60 * 1000),
+      category: "reciclar",
+      xpReward: 35,
+      validations: 14,
+      validated: false,
+      reactions: { leaf: 19, heart: 12, clap: 8 },
+      myReactions: { leaf: false, heart: false, clap: false },
+    },
+    {
+      id: "rep-real-2",
+      author: "Jesus Barboza",
+      avatar: "🐉",
+      role: "Comunidad Activa · BioCampus URBE",
+      location: "Bloque F · Aulas Piso 2",
+      text: "Inspección al cierre de turno: se verificó el apagado de proyectores multimedia y los 3 aires acondicionados en las aulas 201 y 204 que quedaron desocupadas. Ahorro de energía en horas pico. 🔌💡",
+      timestamp: baseTime - 45 * 60 * 1000,
+      timeAgo: formatRelativeTime(baseTime - 45 * 60 * 1000),
+      category: "otro",
+      xpReward: 30,
+      validations: 12,
+      validated: false,
+      reactions: { leaf: 18, heart: 12, clap: 7 },
+      myReactions: { leaf: false, heart: false, clap: false },
+    },
+    {
+      id: "rep-real-3",
+      author: "Diego",
+      avatar: "🌱",
+      role: "Estudiante · BioCampus URBE",
+      location: "Biblioteca Dr. Nectario Andrade Labarca",
+      text: "Traje guías de estudio, copias y borradores de proyectos del trimestre pasado al contenedor azul de reciclaje en la entrada de la Biblioteca. Recuerden no mezclar con vasos plásticos. 📄📚",
+      timestamp: baseTime - 75 * 60 * 1000,
+      timeAgo: formatRelativeTime(baseTime - 75 * 60 * 1000),
+      category: "reciclar",
+      xpReward: 25,
+      validations: 9,
+      validated: false,
+      reactions: { leaf: 12, heart: 8, clap: 4 },
+      myReactions: { leaf: false, heart: false, clap: false },
+    },
+    {
+      id: "rep-real-4",
+      author: "Maikel",
+      avatar: "💻",
+      role: "Estudiante · BioCampus URBE",
+      location: "Laboratorios de Computación · Bloque G",
+      text: "Campaña de reciclaje de cables USB en desuso, placas viejas y componentes defectuosos en el laboratorio de telemática. Se recolectó chatarra electrónica para disposición adecuada y segura. 💻🔌",
+      timestamp: baseTime - 135 * 60 * 1000,
+      timeAgo: formatRelativeTime(baseTime - 135 * 60 * 1000),
+      category: "reciclar",
+      xpReward: 35,
+      validations: 10,
+      validated: false,
+      reactions: { leaf: 14, heart: 9, clap: 5 },
+      myReactions: { leaf: false, heart: false, clap: false },
+    },
+  ];
+}
+
 export function CommunityFeed() {
-  const [reports, setReports] = useState<Report[]>(REAL_SEED_REPORTS);
+  const [reports, setReports] = useState<Report[]>(() =>
+    getInitialSeedReports().sort((a, b) => b.timestamp - a.timestamp)
+  );
   const [totalXP, setTotalXP] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"todos" | "reciclar" | "regar" | "limpiar" | "otro">("todos");
@@ -250,6 +283,8 @@ export function CommunityFeed() {
               const prof = profileMap.get(log.user_id);
               if (!prof) continue;
 
+              const logTimestamp = log.created_at ? new Date(log.created_at).getTime() : Date.now();
+
               liveRecyclingReports.push({
                 id: `log-${log.id}`,
                 author: prof.name,
@@ -257,7 +292,8 @@ export function CommunityFeed() {
                 role: prof.role,
                 location: "Módulo de Reciclaje · URBE",
                 text: `¡Acción verificada en campus! Se registró una cantidad reciclada de ${formatMaterialLabel(log.material_type)} en los contenedores clasificados (+${log.points_earned} XP). ♻️🌱`,
-                timeAgo: formatRelativeTime(log.created_at),
+                timestamp: logTimestamp,
+                timeAgo: formatRelativeTime(logTimestamp),
                 category: "reciclar",
                 xpReward: 20,
                 validations: 6,
@@ -269,7 +305,8 @@ export function CommunityFeed() {
           }
 
           // Actualizar avatares de los seed reports reales con los datos oficiales de Supabase
-          const updatedSeedReports = REAL_SEED_REPORTS.map((r) => {
+          const baseSeedReports = getInitialSeedReports();
+          const updatedSeedReports = baseSeedReports.map((r) => {
             const matchedProfile = allProfiles?.find((p) =>
               p.full_name?.toLowerCase().includes(r.author.toLowerCase())
             );
@@ -278,15 +315,33 @@ export function CommunityFeed() {
                 ...r,
                 author: matchedProfile.full_name?.trim() || r.author,
                 avatar: matchedProfile.avatar_url || r.avatar,
+                timeAgo: formatRelativeTime(r.timestamp),
               };
             }
-            return r;
+            return {
+              ...r,
+              timeAgo: formatRelativeTime(r.timestamp),
+            };
           });
 
           // Leer y limpiar reportes locales del usuario (eliminando cualquier ficticio previo)
           const savedReportsRaw = localStorage.getItem("biocampus_user_community_reports");
-          const userReports: Report[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
-          const sanitizedUserReports = userReports.filter((r) => !isFictitious(r.author));
+          const userReports: any[] = savedReportsRaw ? JSON.parse(savedReportsRaw) : [];
+          const sanitizedUserReports: Report[] = userReports
+            .filter((r) => !isFictitious(r.author))
+            .map((r) => {
+              let ts = typeof r.timestamp === "number" ? r.timestamp : 0;
+              if (!ts && typeof r.id === "string" && r.id.startsWith("user-")) {
+                const num = Number(r.id.replace("user-", ""));
+                if (!isNaN(num) && num > 0) ts = num;
+              }
+              if (!ts) ts = Date.now();
+              return {
+                ...r,
+                timestamp: ts,
+                timeAgo: formatRelativeTime(ts),
+              };
+            });
 
           // Guardar la lista limpia sin ficticios
           localStorage.setItem("biocampus_user_community_reports", JSON.stringify(sanitizedUserReports));
@@ -318,8 +373,12 @@ export function CommunityFeed() {
               ...rep,
               validated: isValidated,
               myReactions,
+              timeAgo: formatRelativeTime(rep.timestamp),
             });
           }
+
+          // ORDENAR ESTRICTAMENTE DE MÁS RECIENTE A MÁS ANTIGUO (timestamp descendente)
+          deduped.sort((a, b) => b.timestamp - a.timestamp);
 
           setReports(deduped);
         } catch (err) {
@@ -331,6 +390,19 @@ export function CommunityFeed() {
     }
 
     loadData();
+  }, []);
+
+  // Actualizar tiempos relativos cada 60 segundos automáticamente
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setReports((prev) =>
+        prev.map((r) => ({
+          ...r,
+          timeAgo: formatRelativeTime(r.timestamp),
+        }))
+      );
+    }, 60000);
+    return () => clearInterval(timer);
   }, []);
 
   const handleValidate = async (id: string) => {
@@ -424,13 +496,15 @@ export function CommunityFeed() {
     triggerHapticSuccess();
     playEcoActionSound();
 
+    const now = Date.now();
     const createdReport: Report = {
-      id: `user-${Date.now()}`,
+      id: `user-${now}`,
       author: currentUserInfo.name || "Estudiante URBE",
       avatar: currentUserInfo.avatar || "🌱",
       role: currentUserInfo.role || "Estudiante · BioCampus URBE",
       location: newLocation.trim(),
       text: newText.trim(),
+      timestamp: now,
       timeAgo: "hace un momento",
       category: newCategory,
       xpReward: 20,
@@ -441,7 +515,7 @@ export function CommunityFeed() {
       isUserCreated: true,
     };
 
-    const newReportList = [createdReport, ...reports];
+    const newReportList = [createdReport, ...reports].sort((a, b) => b.timestamp - a.timestamp);
     setReports(newReportList);
     setTotalXP((xp) => xp + 20);
 
@@ -667,7 +741,7 @@ export function CommunityFeed() {
                       <MapPin className="w-3 h-3 text-[#52b788]" />
                       <span>{report.location}</span>
                       <span>·</span>
-                      <span className="text-[#5a7a68] dark:text-[#8fcc9e]">{report.timeAgo}</span>
+                      <span className="text-[#5a7a68] dark:text-[#8fcc9e]">{formatRelativeTime(report.timestamp)}</span>
                     </div>
                     <p className="text-sm text-[#0f2e1f] dark:text-[#d8f3dc] leading-relaxed">
                       {report.text}
