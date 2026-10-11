@@ -507,7 +507,7 @@ export function CommunityFeed() {
         setReports(deduped);
         if (isManualRefresh) {
           toast.success("Feed actualizado", {
-            description: `${dbUserReports.length} publicaciones cargadas desde la base de datos.`,
+            description: "El feed de la comunidad está al día.",
           });
         }
       } catch (err) {
@@ -783,8 +783,8 @@ export function CommunityFeed() {
       }
 
       if (savedToDb) {
-        toast.success("¡Publicación guardada en la base de datos! 🌍 (+20 XP)", {
-          description: "Tu acción ecológica ya es visible para toda la comunidad de URBE.",
+        toast.success("¡Publicación compartida con la comunidad! 🌍 (+20 XP)", {
+          description: "Tu acción ecológica ya es visible para todos en el campus.",
         });
       } else {
         toast.success("¡Publicación registrada con éxito! 🎉 (+20 XP)", {
@@ -854,19 +854,8 @@ export function CommunityFeed() {
                 position="bottom"
                 align="start"
                 icon="info"
-                content="Comparte tus acciones verdes en el campus (+20 XP), se sincronizan en la base de datos para que todos los usuarios las vean, y valida reportes de tus compañeros (+5 XP)."
+                content="Comparte tus acciones verdes en el campus (+20 XP) y valida los reportes de otros compañeros (+5 XP). ¡Juntos construimos una comunidad más limpia y sustentable!"
               />
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <p className="text-[#5a7a68] dark:text-[#8fcc9e] text-sm">
-                Acciones ecológicas sincronizadas con la base de datos
-              </p>
-              {isDbConnected && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  BD Conectada
-                </span>
-              )}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -874,7 +863,7 @@ export function CommunityFeed() {
               onClick={() => loadData(true)}
               disabled={isRefreshing}
               className="p-2 rounded-xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 text-[#2d7a4f] dark:text-[#52b788] transition-all flex items-center gap-1.5 text-xs font-semibold shadow-sm active:scale-95 disabled:opacity-50"
-              title="Actualizar publicaciones desde la base de datos"
+              title="Actualizar publicaciones"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Actualizar</span>
@@ -954,7 +943,7 @@ export function CommunityFeed() {
             <button
               onClick={() => setShowModal(true)}
               className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center shadow-lg text-white flex-shrink-0 active:scale-95 transition-transform"
-              title="Publicar reporte en la base de datos"
+              title="Publicar reporte"
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -1054,7 +1043,7 @@ export function CommunityFeed() {
                         <button
                           onClick={() => handleDeleteUserReport(report.id)}
                           className="p-1 rounded-lg text-gray-400 hover:text-red-500 transition-colors"
-                          title="Eliminar mi publicación de la base de datos"
+                          title="Eliminar mi publicación"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1244,7 +1233,7 @@ export function CommunityFeed() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Guardando en la base de datos...</span>
+                      <span>Publicando...</span>
                     </>
                   ) : (
                     <>

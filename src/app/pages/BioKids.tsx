@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router";
+import { useTheme } from "next-themes";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import {
@@ -14,6 +15,7 @@ import {
   Droplets,
   Trash2,
   Sun,
+  Moon,
   Heart,
   CheckCircle2,
   X,
@@ -57,6 +59,7 @@ const BINS = [
 
 export function BioKids() {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [mode, setMode] = useState<GameMode>("menu");
   const [stars, setStars] = useState<number>(() => {
     return parseInt(localStorage.getItem("biokids_stars") || "12", 10);
@@ -93,7 +96,7 @@ export function BioKids() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#bbf7d0] via-[#bae6fd] to-[#fed7aa] dark:from-[#062413] dark:via-[#0c2f3d] dark:to-[#1f2937] text-slate-800 dark:text-slate-100 pb-16">
       {/* Top Header Kids Friendly */}
-      <div className="sticky top-0 z-30 bg-white/90 dark:bg-black/60 backdrop-blur-md border-b border-white/50 dark:border-white/10 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-sm">
+      <div className="sticky top-0 z-30 bg-white/95 dark:bg-black/80 backdrop-blur-md border-b border-white/50 dark:border-white/10 px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shadow-sm">
         <button
           onClick={() => {
             if (mode === "menu") {
@@ -102,33 +105,46 @@ export function BioKids() {
               setMode("menu");
             }
           }}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-white/10 shadow-sm border border-emerald-500/30 text-[#2d7a4f] dark:text-[#52b788] font-black text-xs sm:text-sm hover:scale-105 active:scale-95 transition-all"
+          className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-white dark:bg-white/10 shadow-sm border border-emerald-500/30 text-[#2d7a4f] dark:text-[#52b788] font-black text-xs sm:text-sm hover:scale-105 active:scale-95 transition-all shrink-0"
         >
           <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span>{mode === "menu" ? "Volver a BioCampus" : "Menú de Juegos"}</span>
+          <span className="hidden sm:inline">{mode === "menu" ? "Volver a BioCampus" : "Menú de Juegos"}</span>
+          <span className="sm:hidden">{mode === "menu" ? "Volver" : "Menú"}</span>
         </button>
 
         {/* Brand center */}
-        <div className="flex items-center gap-2">
-          <span className="text-2xl sm:text-3xl animate-bounce">🌱</span>
-          <span className="font-black text-xl sm:text-2xl tracking-wider bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 bg-clip-text text-transparent">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-xl sm:text-3xl animate-bounce">🌱</span>
+          <span className="font-black text-lg sm:text-2xl tracking-wider bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 bg-clip-text text-transparent">
             BioKids 🎮
           </span>
         </div>
 
-        {/* Stars counter */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400/25 border-2 border-amber-400 text-amber-800 dark:text-amber-300 font-black text-sm sm:text-base shadow-xs">
-            <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-500 animate-spin-slow" />
+        {/* Stars counter + audio + theme */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-amber-400/25 border-2 border-amber-400 text-amber-800 dark:text-amber-300 font-black text-xs sm:text-base shadow-xs">
+            <Star className="w-3.5 h-3.5 sm:w-5 sm:h-5 fill-amber-400 text-amber-500" />
             <span>{stars}</span>
           </div>
 
           <button
             onClick={() => setSoundOn(!soundOn)}
-            className="p-2 sm:p-2.5 rounded-full bg-white dark:bg-white/10 border border-black/5 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
+            className="p-1.5 sm:p-2.5 rounded-full bg-white dark:bg-white/10 border border-black/5 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
             title={soundOn ? "Silenciar sonido" : "Activar sonido"}
           >
             {soundOn ? <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" /> : <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" />}
+          </button>
+
+          <button
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className="p-1.5 sm:p-2.5 rounded-full bg-white dark:bg-white/10 border border-black/5 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
+            title="Cambiar tema claro/oscuro"
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700" />
+            )}
           </button>
         </div>
       </div>
@@ -452,14 +468,14 @@ function GameSorting({
       </div>
 
       {/* Main Game Card */}
-      <GlassCard className="p-5 sm:p-8 text-center relative overflow-hidden bg-white/90 dark:bg-black/40 border-2 border-emerald-400/40">
-        <div className="flex items-center justify-between mb-3 border-b border-black/5 dark:border-white/5 pb-2">
+      <GlassCard className="p-4 sm:p-8 text-center relative overflow-hidden bg-white/90 dark:bg-black/40 border-2 border-emerald-400/40">
+        <div className="flex items-center justify-between mb-2 border-b border-black/5 dark:border-white/5 pb-2">
           <span className="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
             Objeto {currentIndex + 1} de {items.length}
           </span>
           <div className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-500">
             <span>Progreso:</span>
-            <div className="w-24 sm:w-36 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className="w-20 sm:w-36 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-500 transition-all duration-300"
                 style={{ width: `${((currentIndex + 1) / items.length) * 100}%` }}
@@ -468,21 +484,21 @@ function GameSorting({
           </div>
         </div>
 
-        {/* Current Item Card - Spacious with large emoji */}
-        <div className="my-5 py-8 sm:py-12 px-6 rounded-3xl bg-gradient-to-b from-white to-emerald-50 dark:from-white/10 dark:to-emerald-950/30 border-3 border-emerald-300 dark:border-emerald-700 shadow-lg flex flex-col items-center">
+        {/* Current Item Card - Generous and responsive */}
+        <div className="my-2.5 sm:my-5 py-4 sm:py-8 px-4 sm:px-6 rounded-3xl bg-gradient-to-b from-white to-emerald-50 dark:from-white/10 dark:to-emerald-950/30 border-2 sm:border-3 border-emerald-300 dark:border-emerald-700 shadow-md flex flex-col items-center">
           <motion.div
             key={currentItem.id}
             initial={{ scale: 0.3, rotate: -20 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: "spring", stiffness: 280, damping: 20 }}
-            className="text-8xl sm:text-9xl mb-3 filter drop-shadow-lg select-none"
+            className="text-6xl sm:text-8xl mb-2 filter drop-shadow-md select-none"
           >
             {currentItem.emoji}
           </motion.div>
-          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
+          <h3 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
             {currentItem.name}
           </h3>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1 font-semibold">
+          <p className="text-xs sm:text-base text-slate-600 dark:text-slate-300 mt-0.5 font-semibold">
             ¿En cuál contenedor debe ir este residuo?
           </p>
         </div>
@@ -492,32 +508,32 @@ function GameSorting({
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className={`p-4 rounded-2xl mb-5 text-sm sm:text-base font-black flex items-center justify-center gap-2.5 shadow-md ${
+            className={`p-3 sm:p-4 rounded-2xl mb-4 text-xs sm:text-base font-black flex items-center justify-center gap-2 shadow-md ${
               feedback.isCorrect
                 ? "bg-emerald-500 text-white animate-pulse"
                 : "bg-amber-500 text-white"
             }`}
           >
-            {feedback.isCorrect ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <Sparkles className="w-5 h-5 shrink-0" />}
+            {feedback.isCorrect ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> : <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
             <span>{feedback.text}</span>
           </motion.div>
         )}
 
         {/* Bins selection - Large responsive 4-column layout on sm+ */}
-        <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">
+        <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300 mb-2.5 uppercase tracking-wider">
           Toca el contenedor correcto:
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
           {BINS.map((b) => (
             <motion.button
               key={b.type}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.94 }}
               onClick={() => handlePickBin(b.type)}
-              className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl text-white font-extrabold flex flex-col items-center justify-center gap-2 shadow-lg ${b.color} cursor-pointer border-b-6 ${b.border} transition-all`}
+              className={`p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl text-white font-extrabold flex flex-col items-center justify-center gap-1 sm:gap-2 shadow-lg ${b.color} cursor-pointer border-b-4 sm:border-b-6 ${b.border} transition-all`}
             >
-              <span className="text-4xl sm:text-5xl">{b.emoji}</span>
-              <span className="text-base sm:text-lg font-black">{b.name}</span>
+              <span className="text-3xl sm:text-5xl">{b.emoji}</span>
+              <span className="text-sm sm:text-lg font-black">{b.name}</span>
               <span className="text-[10px] sm:text-xs opacity-90">{b.subtitle}</span>
             </motion.button>
           ))}

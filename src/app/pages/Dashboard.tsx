@@ -598,8 +598,8 @@ export function Dashboard() {
             <h3 className="font-black text-base leading-tight">
               BioKids: ¡Aprende Cuidando el Planeta!
             </h3>
-            <p className="text-xs text-white/90 mt-0.5 truncate">
-              Superclasificador 3R, Rescate del Lago de Maracaibo y Jardín Mágico
+            <p className="text-xs text-white/90 mt-0.5 leading-tight line-clamp-2">
+              Superclasificador 3R, Lago de Maracaibo, Jardín Mágico y Trivia
             </p>
           </div>
           <ChevronRight className="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform shrink-0" />
