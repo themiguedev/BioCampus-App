@@ -895,8 +895,15 @@ export function CommunityFeed() {
       {/* Aviso de tabla si aún no ha sido creada en Supabase */}
       {dbTableNotice && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          <GlassCard className="p-3.5 border-amber-500/40 bg-amber-500/10">
-            <div className="flex items-start gap-3">
+          <GlassCard className="p-3.5 border-amber-500/40 bg-amber-500/10 relative">
+            <button
+              onClick={() => setDbTableNotice(false)}
+              className="absolute top-2.5 right-2.5 p-1 rounded-lg text-amber-700/60 hover:text-amber-900 dark:text-amber-400/60 dark:hover:text-amber-200 hover:bg-amber-500/10 transition-colors"
+              title="Cerrar aviso"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="flex items-start gap-3 pr-6">
               <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 text-base">
                 <Database className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               </div>
