@@ -1,5 +1,5 @@
 # 🌿 HISTORIAL DE VERSIONES Y REGISTRO DE CAMBIOS (CHANGELOG)
-## PROYECTO BIOCAMPUS (EcoURBE) — APLICACIÓN MÓVIL UI GREENMETRIC
+## PROYECTO BIOCAMPUS — APLICACIÓN MÓVIL UI GREENMETRIC
 
 > **Institución:** Universidad Privada Dr. Rafael Belloso Chacín (URBE)  
 > **Facultad:** Ingeniería — Escuela de Computación / Informática  
@@ -8,8 +8,8 @@
 > - González Chacón, Diego Enrique  
 > - Barboza Jordán, Jesús Enrique  
 > - Contreras Guillen, Miguelangel  
-> **Versión Actual:** **v1.0.8** (Código de Compilación: `2610082134`)  
-> **Última Actualización:** 08 de Octubre de 2026  
+> **Versión Actual:** **v1.0.11** (Código de Compilación: `2610082257`)  
+> **Última Actualización:** 08 de Octubre de 2026 (23:05)  
 > **Repositorio de la Aplicación:** `https://github.com/themiguedev/BioCampusAppUIDesign`  
 > **Página Web y Centro de Descarga:** `https://themiguedev.github.io/biocampus-download/`  
 
@@ -19,6 +19,9 @@
 
 1. [Resumen Ejecutivo de Versiones](#1-resumen-ejecutivo-de-versiones)
 2. [Historial Cronológico Detallado de Versiones](#2-historial-cronológico-detallado-de-versiones)
+   - [Versión 1.0.11 — Perfiles Completos de Autores con Foto y ORCID Verificado](#versión-1011-08-de-octubre-de-2026)
+   - [Versión 1.0.10 — Manual de Usuario Interactivo Web y Documentación Formal](#versión-1010-08-de-octubre-de-2026)
+   - [Versión 1.0.9 — Perfil de Creadores, Historial CHANGELOG y Refinamientos de UI](#versión-109-08-de-octubre-de-2026)
    - [Versión 1.0.8 — Publicaciones Comunitarias en Tiempo Real y Reacciones Sociales](#versión-108-08-de-octubre-de-2026)
    - [Versión 1.0.7 — Recuperación Segura de Contraseñas (Web y App Móvil)](#versión-107-08-de-octubre-de-2026)
    - [Mantenimiento de Seguridad — Blindaje de Variables de Entorno](#mantenimiento-de-seguridad-04-de-octubre-de-2026)
@@ -42,6 +45,9 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 | Versión | Version Code | Fecha de Lanzamiento | Commit App | Commit Web | Enfoque Principal / Novedad Destacada |
 | :---: | :---: | :---: | :---: | :---: | :--- |
+| **v1.0.11** | `2610082257` | 08/10/2026 22:57 | `31b2f3f` | `7e3688c` | **Perfiles de autores completos**: fotos oficiales de Diego, Jesús y Miguelangel con enlaces ORCID verificados en panel Nosotros. |
+| **v1.0.10** | `2610082244` | 08/10/2026 22:44 | `cb62b7d` | `e0c7cd1` | **Manual de Usuario interactivo** (`MANUAL_DE_USUARIO.html`) en el portal web de descargas y documentación formal `.md`. |
+| **v1.0.9** | `2610082239` | 08/10/2026 22:39 | `cdf5ee0` | `9792325` | **Perfil de creadores**, registro histórico CHANGELOG y refinamientos de UI en áreas verdes, reciclaje y métricas. |
 | **v1.0.8** | `2610082134` | 08/10/2026 21:34 | `3a90d81` | `3b60ef0` | Publicaciones en tiempo real en Supabase, reacciones dinámicas (likes, aplausos, hojas ecológicas) y toasts Sonner. |
 | **v1.0.7** | `2610082048` | 08/10/2026 20:48 | `0cbfca1` | `8b09fb0` | Restablecimiento de contraseña integral en Web de descarga y App móvil, validación de 6 caracteres y gestión de tokens. |
 | **Seguridad** | *N/A* | 04/10/2026 14:11 | `8848509` | `b603fa6` | Depuración de archivos `.env.example`, endurecimiento de `.gitignore` para salvaguarda de credenciales de Supabase. |
@@ -58,6 +64,61 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 ## 2. HISTORIAL CRONOLÓGICO DETALLADO DE VERSIONES
 
+### Versión 1.0.11 (08 de Octubre de 2026)
+* **Código de Compilación (`versionCode`):** `2610082257`
+* **Etiqueta / Tag:** `v1.0.11`
+* **Identificadores Git:** App `31b2f3f` | Web `7e3688c`
+* **Tamaño del APK Final:** `10.19 MB` (`BioCampus-Latest.apk`)
+* **Componentes Afectados:** `SettingsPanel.tsx`, `version.ts`, `assets/diegogonzales.png`, `assets/jesusbarboza.png`, `assets/miguelangel.png`.
+
+#### 🚀 Principales Novedades
+1. **Perfiles Completos de Todos los Autores del Proyecto:**
+   - Incorporación de retratos fotográficos oficiales y credenciales institucionales de los tres autores:
+     - **Diego Enrique González Chacón** (`diegogonzales.png`)
+     - **Jesús Enrique Barboza Jordán** (`jesusbarboza.png`)
+     - **Miguelangel Contreras Guillen** (`miguelangel.png`)
+2. **Identificación ORCID Verificada:**
+   - Cada perfil en la sección *"Acerca de Nosotros"* de `SettingsPanel.tsx` cuenta con una tarjeta interactiva detallando su rol en el Trabajo Especial de Grado y botón de redirección segura a sus identificadores de investigación científica **ORCID**.
+3. **Distribución Sincronizada:**
+   - Actualización del binario APK de producción distribuido en GitHub Pages y copiado al Escritorio del sistema.
+
+---
+
+### Versión 1.0.10 (08 de Octubre de 2026)
+* **Código de Compilación (`versionCode`):** `2610082244`
+* **Etiqueta / Tag:** `v1.0.10`
+* **Identificadores Git:** App `cb62b7d` | Web `e0c7cd1`
+* **Componentes Afectados:** `MANUAL_DE_USUARIO.md`, `download-page/MANUAL_DE_USUARIO.html`, `download-page/index.html`.
+
+#### 🚀 Principales Novedades
+1. **Manual de Usuario Interactivo en la Web:**
+   - Despliegue de `MANUAL_DE_USUARIO.html` en el portal web oficial (`biocampus-download`).
+   - Interfaz web interactiva con estética Glassmorphism verde esmeralda, tabla de contenidos flotante con scroll suave y buscador integrado de secciones.
+2. **Acceso Directo desde la Página de Descargas:**
+   - Adición del enlace *"📖 Manual de Usuario"* en la barra de navegación superior de `index.html`.
+3. **Documentación Formal de Grado:**
+   - Integración formal del archivo `MANUAL_DE_USUARIO.md` en el repositorio principal, estructurando los requisitos técnicos mínimos (Android 8.0+), guía paso a paso de cada módulo, preguntas frecuentes y solución de incidencias.
+
+---
+
+### Versión 1.0.9 (08 de Octubre de 2026)
+* **Código de Compilación (`versionCode`):** `2610082239`
+* **Etiqueta / Tag:** `v1.0.9`
+* **Identificadores Git:** App `cdf5ee0` | Web `9792325`
+* **Componentes Afectados:** `SettingsPanel.tsx`, `CHANGELOG.md`, `GreenAreas.tsx`, `Recycling.tsx`, `PersonalStatsCharts.tsx`, `RecyclingChartsSection.tsx`, `Dashboard.tsx`.
+
+#### 🚀 Principales Novedades
+1. **Historial de Versiones CHANGELOG Formal:**
+   - Creación del archivo de registro histórico de versiones en el repositorio raíz del proyecto.
+2. **Refinamientos Visuales y Ajustes de UI:**
+   - **Áreas Verdes (`GreenAreas.tsx`):** Ajuste en las fichas botánicas universitarias, visualización de estado hídrico y optimización de renderizado.
+   - **Reciclaje (`Recycling.tsx`):** Mejora en los selectores de materiales y visualización compacta de pesajes.
+   - **Gráficos Estadísticos (`PersonalStatsCharts.tsx` y `RecyclingChartsSection.tsx`):** Calibración de viewBox SVG y compatibilidad con pantallas estrechas.
+3. **Módulo Inicial de Creadores:**
+   - Estructuración inicial de tarjetas biográficas en el panel de Ajustes.
+
+---
+
 ### Versión 1.0.8 (08 de Octubre de 2026)
 * **Código de Compilación (`versionCode`):** `2610082134`
 * **Etiqueta / Tag:** `v1.0.8`
@@ -66,18 +127,13 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 #### 🚀 Principales Novedades
 1. **Publicaciones Comunitarias en Tiempo Real (Supabase Realtime):**
-   - Creación del esquema relacional `community_posts` con políticas de seguridad a nivel de fila (RLS - Row Level Security).
-   - Capacidad para que los usuarios autenticados redacten y publiquen experiencias ecológicas, consejos y fotografías con persistencia inmediata en la nube.
+   - Esquema relacional `community_posts` con políticas de seguridad a nivel de fila (RLS).
+   - Capacidad para que los usuarios autenticados redacten experiencias ecológicas y compartan fotos con persistencia inmediata.
 2. **Sistema Interactivo de Reacciones Sociales:**
-   - Incorporación de tres tipos de interacción ecológica:
-     - 💚 **Me Gusta** (`react_like`)
-     - 👏 **Aplausos** (`react_applause`)
-     - 🌿 **Hoja Ecológica** (`react_leaf`)
-   - Contadores en tiempo real que reflejan el respaldo de la comunidad a cada aporte.
-3. **Mejoras Visuales y Retroalimentación (UI/UX):**
-   - Integración de la biblioteca de notificaciones toast `Sonner` para alertar al usuario sobre el éxito en sus publicaciones.
-   - Efecto dinámico de lluvia de confeti ecológico al interactuar o publicar.
-   - Refactorización de tooltips dinámicos con `EcoTooltip` para evitar interferencias visuales en pantallas pequeñas.
+   - Interacciones ecológicas: 💚 Me Gusta (`react_like`), 👏 Aplausos (`react_applause`), 🌿 Hoja Ecológica (`react_leaf`).
+   - Contadores sincronizados bidireccionalmente con la base de datos en tiempo real.
+3. **Retroalimentación y Microinteracciones:**
+   - Alertas toast con biblioteca `Sonner` y efecto dinámico de confeti al interactuar.
 
 ---
 
@@ -89,16 +145,10 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 #### 🚀 Principales Novedades
 1. **Flujo Integral de Restablecimiento de Contraseñas:**
-   - Implementación completa del enlace "¿Olvidaste tu contraseña?" para recuperación desatendida.
-   - Soporte tanto en la aplicación nativa Android como en la página web oficial alojada en GitHub Pages.
+   - Implementación del enlace "¿Olvidaste tu contraseña?" tanto en la app Android como en la web de descarga.
 2. **Modal Interactivo de Recuperación con Validación en Tiempo Real:**
-   - Captura de credenciales temporales emitidas por Supabase Auth (`access_token`, `refresh_token`).
-   - Validación interactiva de seguridad:
-     - Longitud mínima de 6 caracteres con indicador visual tipo semáforo.
-     - Comprobación automática de coincidencia exacta entre la nueva contraseña y su confirmación.
-     - Botón de alternancia de visibilidad (icono de ojo / ojo tachado) para verificación del texto.
-3. **Estabilidad en Autenticación:**
-   - Prevención de desincronización de sesiones previas al forzar el cierre de tokens caducados tras el cambio exitoso de credenciales.
+   - Validación obligatoria de 6 caracteres con indicador cromático y comprobación de coincidencia.
+   - Control de visibilidad de contraseñas (icono de ojo / ocultar).
 
 ---
 
@@ -107,8 +157,7 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 * **Componentes Afectados:** `.gitignore`, `.env.example`, `supabase.ts`.
 
 #### 🛡️ Acciones de Seguridad
-- Eliminación de plantillas `.env.example` para prevenir la divulgación accidental de claves de API en repositorios públicos.
-- Blindaje de las reglas de `.gitignore` en ambos proyectos (App móvil y Portal web de descarga) garantizando que ningún secreto de conexión a bases de datos o servicios de terceros sea indexado.
+- Eliminación de plantillas `.env.example` y blindaje estricto de `.gitignore` en ambos repositorios para prevenir divulgación accidental de claves de API de Supabase.
 
 ---
 
@@ -119,13 +168,12 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 * **Componentes Afectados:** `recyclingReportPdf.ts`, `RecyclingChartsSection.tsx`, `AndroidManifest.xml`, `file_paths.xml`.
 
 #### 🚀 Principales Novedades
-1. **Almacenamiento y Acceso Nativo al Sistema de Archivos Android:**
-   - Integración de los plugins oficiales `@capacitor/filesystem` y `@capacitor/share`.
-   - Conversión de reportes generados con `jsPDF` a formato Base64 para escritura directa en el almacenamiento privado del dispositivo (`Directory.Cache` / `Directory.Documents`).
-2. **Apertura y Compartición mediante FileProvider:**
-   - Configuración de `<provider>` con `androidx.core.content.FileProvider` en el manifiesto de Android.
-   - Apertura automática del visor de PDF nativo del teléfono (Google Drive, Adobe Acrobat, visores de Samsung/Xiaomi) sin necesidad de exploradores de archivos externos.
-   - Permite compartir el certificado ecológico directamente por WhatsApp, Correo Institucional, Telegram o Bluetooth.
+1. **Almacenamiento Nativo y Compartición en Android:**
+   - Integración de `@capacitor/filesystem` y `@capacitor/share`.
+   - Conversión de reportes PDF generados con jsPDF a Base64 para almacenamiento en el dispositivo.
+2. **Apertura Inmediata con FileProvider:**
+   - Configuración de `androidx.core.content.FileProvider` en `AndroidManifest.xml`.
+   - Apertura en visores nativos y envío directo mediante WhatsApp, correo o Google Drive.
 
 ---
 
@@ -137,14 +185,10 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 #### 🚀 Principales Novedades
 1. **Plano Oficial Arquitectónico de la URBE:**
-   - Integración del mapa y croquis oficial de distribución del campus universitario de la Universidad Privada Dr. Rafael Belloso Chacín.
+   - Integración del mapa y croquis oficial del campus universitario.
 2. **Georreferenciación de Puntos Limpios:**
-   - Visualización interactiva con pines de colores temáticos según el tipo de residuo:
-     - 🟡 **Plásticos (PET):** Estaciones en Cafetería, Planta Baja de Bloques A y B.
-     - 🔵 **Papel y Cartón:** Puntos en Biblioteca Central, Bloque C y Sala de Profesores.
-     - ⚪ **Aluminio y Latas:** Pasillos centrales y cafetines secundarios.
-     - 🔴 **Desechos Electrónicos:** Laboratorios de Informática y Bloque F.
-   - Controles táctiles de acercamiento (zoom), desplazamiento panorámico y centrado sobre la ubicación seleccionada.
+   - Pines temáticos clasificados por tipo de residuo: plástico, papel, aluminio y electrónicos.
+   - Controles de zoom táctil y navegación panorámica.
 
 ---
 
@@ -155,134 +199,76 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 * **Componentes Afectados:** `GreenMetricCard.tsx`, `PersonalStatsCharts.tsx`, `RecyclingChartsSection.tsx`, `BlockRecognitionModal.tsx`, `recyclingReportPdf.ts`, Carpeta nativa `android/`.
 
 #### 🚀 Principales Novedades
-1. **Alineación con Estándares UI GreenMetric:**
-   - Módulo formal de indicadores ecológicos categorizados bajo los ejes oficiales del ranking mundial:
-     - **SI (Setting & Infrastructure):** Conservación del entorno y espacios abiertos.
-     - **EC (Energy & Climate Change):** Eficiencia energética y mitigación térmica.
-     - **WS (Waste):** Reciclaje y gestión integral de residuos sólidos.
-     - **WR (Water):** Preservación de recursos hídricos.
-     - **TR (Transportation):** Movilidad peatonal y reducción de huella vehicular.
-     - **ED (Education):** Fomento de la cultura ambiental estudiantil.
+1. **Alineación Oficial UI GreenMetric:**
+   - Indicadores categorizados bajo los 6 ejes: SI, EC, WS, WR, TR y ED en `GreenMetricCard.tsx`.
 2. **Generación de Reportes y Certificados en PDF:**
-   - Módulo autónomo en cliente mediante `jspdf` y `jspdf-autotable`.
-   - Generación de informe foliado con datos del estudiante, total de kilogramos reciclados, equivalente en árboles salvados, CO₂ evitado y huella hídrica compensada.
-3. **Módulo de Check-in y Reconocimiento de Bloques Universitarios:**
-   - Sistema de registro de visitas a los diferentes bloques del campus (A, B, C, D, E, F y Rectorado).
-   - Bonificación de puntos y experiencia al certificar presencia en zonas de bajo consumo energético.
-4. **Gráficos Estadísticos Dinámicos:**
-   - Visualización analítica con gráficos de barras, líneas y radar para comparar el reciclaje semanal, mensual y por tipo de material.
-5. **Configuración Nativa Completa del Proyecto Android:**
-   - Estructuración de paquetes nativos `com.ecourbe.biocampus`.
-   - Generación de iconos adaptativos (`mipmap` ldpi, mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi).
-   - Pantallas de bienvenida (Splash Screens) responsivas diurnas y nocturnas.
+   - Motor en cliente con `jspdf` y `jspdf-autotable`: árboles salvados, CO₂ evitado y agua conservada.
+3. **Módulo de Check-in de Bloques Universitarios:**
+   - Registro presencial en bloques A-F y Rectorado (`BlockRecognitionModal.tsx`).
+4. **Configuración Nativa Android:**
+   - Iconos adaptativos `mipmap` completos y splash screens responsivos diurnos y nocturnos.
 
 ---
 
 ### Versión 1.0.3 (30 de Septiembre de 2026)
 * **Código de Compilación (`versionCode`):** `2609302104`
-* **Etiqueta / Tag:** `v1.0.3`
 * **Identificadores Git:** App `2b706a5` | Web `0a5ebdb`
-* **Componentes Afectados:** `CommunityFeed.tsx`.
-
-#### 🚀 Principales Novedades
-- **Purga de Datos de Prueba:** Erradicación completa de publicaciones mock y usuarios prefabricados.
-- **Validación Estricta:** La pantalla de comunidad solo muestra información vinculada a identidades reales registradas en la base de datos Supabase.
+- Purga completa de datos simulados y vinculación estricta a usuarios reales de Supabase.
 
 ---
 
 ### Versión 1.0.2 (30 de Septiembre de 2026)
 * **Código de Compilación (`versionCode`):** `2609302057`
-* **Etiqueta / Tag:** `v1.0.2`
 * **Identificadores Git:** App `eb2e648` | Web `b3fc62d`
-* **Componentes Afectados:** `CommunityFeed.tsx`.
-
-#### 🚀 Principales Novedades
-- Incorporación de perfiles auténticos y contenidos representativos de la comunidad de estudiantes y profesores de URBE.
-- Adecuación de formatos de fecha, avatares y descripciones institucionales.
+- Incorporación de perfiles auténticos y contenidos representativos de las facultades de URBE en `CommunityFeed.tsx`.
 
 ---
 
 ### Parche de Consistencia (28 de Septiembre de 2026)
 * **Código de Compilación (`versionCode`):** `2609281807`
 * **Identificadores Git:** App `f23bb1d` | Web `f0a2fa5`
-* **Componentes Afectados:** `Ranking.tsx`, `Dashboard.tsx`, `Recycling.tsx`, `Shop.tsx`.
-
-#### 🚀 Correcciones Aplicadas
-- **Cálculo de XP Global:** Corrección en el algoritmo de cálculo del ranking para garantizar que la experiencia total nunca disminuya al adquirir artículos en la tienda.
-- **Diseño de Interfaz:** Ajuste de márgenes seguros (`safe-area-insets`) para evitar que la barra de navegación flotante se superponga con la barra de gestos de Android en teléfonos modernos.
+- Corrección de cálculo de XP global en ranking y ajuste de márgenes seguros en barras de navegación para terminales con notch.
 
 ---
 
 ### Versión 1.0.1 (19 de Septiembre de 2026)
 * **Código de Compilación (`versionCode`):** `2609192008`
-* **Etiqueta / Tag:** `v1.0.1`
 * **Identificadores Git:** App `015754b`, `310910c`, `fa558bb` | Web `10be818`, `67739ce`
-* **Componentes Afectados:** `version.ts`, `UpdateModal.tsx`, `DailyRewardModal.tsx`, `DuelModal.tsx`, `QRScannerModal.tsx`, `WeatherForecast.tsx`, `SeasonalLogoAccessory.tsx`.
-
-#### 🚀 Principales Novedades
-1. **Sistema Autónomo de Detección de Actualizaciones In-App:**
-   - La aplicación consulta periódicamente el archivo `version.json` publicado en GitHub Pages.
-   - Si detecta un `versionCode` superior, despliega una alerta no invasiva con notas de la versión y botón de descarga directa del APK.
-2. **Mascotas Dinámicas en el Podio del Ranking:**
-   - Los primeros 3 lugares de la tabla de clasificación exhiben su mascota ecológica equipada (tortuga, colibrí, árbol guardián).
-3. **Módulo de Pronóstico del Clima del Campus URBE:**
-   - Lectura de temperatura ambiental, índice de radiación UV y sensación térmica para orientar a los estudiantes sobre rutas peatonales con sombra.
-4. **Mecánicas de Gamificación Adicionales:**
-   - Modal de recompensa diaria acumulativa por racha de ingresos continuos (`DailyRewardModal`).
-   - Modal de retos y duelos ecológicos cara a cara entre compañeros (`DuelModal`).
-   - Escaneo de códigos QR en puntos ecológicos (`QRScannerModal`).
-   - Integración de vibración háptica (`@capacitor/haptics`) al completar misiones y comprar en la tienda.
+- **Actualizador Autónomo In-App:** Detección automática de nuevas versiones mediante `version.json`.
+- **Gamificación Avanzada:** Mascotas dinámicas de líderes en podio, títulos honoríficos, clima en vivo URBE, duelos ecológicos QR y feedback háptico.
 
 ---
 
 ### Versión 1.0.0 (25 de Junio al 05 de Septiembre de 2026)
 * **Código de Compilación (`versionCode`):** `2609052035`
-* **Etiqueta / Tag:** `v1.0.0`
 * **Identificadores Git:** App `774d394`, `b08ef20`, `d19afed`, `2be6ae9`, `3358c40`, `70a6cb8` | Web `9d55e16`
-
-#### 🚀 Arquitectura y Funcionalidades Fundacionales
-1. **Fundación del Proyecto:**
-   - Estructuración con React 18, TypeScript, Vite y Tailwind CSS.
-   - Configuración de Capacitor 6 para conversión en binario nativo Android.
-2. **Estética Visual (Glassmorphism):**
-   - Paleta de colores ecológica institucional: Verdes esmeralda, follaje, sombras suaves y efectos de desenfoque de fondo (*backdrop-filter*).
-3. **Módulos Base:**
-   - **Autenticación:** Registro e inicio de sesión con Supabase Auth.
-   - **Inicio (Dashboard):** Resumen de XP, EcoCoins, nivel y misiones activas.
-   - **Reciclaje:** Registro de botellas plásticas, latas, papel y vidrio con calculadora de equivalencias ecológicas.
-   - **Áreas Verdes:** Catálogo de zonas botánicas de URBE, flora característica y registro de visitas.
-   - **Rutas con Sombra:** Guía de pasillos techados y caminos con vegetación para transitar bajo el sol marabino.
-   - **Tienda:** Catálogo de avatares, mascotas ecológicas y títulos de honor canjeables con EcoCoins.
-   - **Ranking:** Tabla de clasificación por experiencia ganada.
-   - **Ajustes y Onboarding:** Pantallas explicativas de bienvenida para nuevos usuarios.
-4. **Infraestructura de Distribución:**
-   - Creación del repositorio `biocampus-download` en GitHub Pages con código QR de descarga rápida del archivo APK compilado.
+- Configuración de la arquitectura base React 18 + Vite + TypeScript + Tailwind CSS + Capacitor 6.
+- Módulos base: Reciclaje, Áreas Verdes, Rutas con Sombra, Tienda de Recompensas, Ranking y Autenticación con Supabase.
+- Creación de la página oficial de descarga alojada en GitHub Pages con código QR de acceso rápido.
 
 ---
 
 ## 3. MATRIZ DE TRAZABILIDAD POR MÓDULO Y EJE GREENMETRIC
 
-Esta matriz certifica cómo cada funcionalidad del sistema se vincula con los requerimientos académicos del proyecto y con los ejes internacionales de evaluación sustentable **UI GreenMetric**:
-
-| Módulo de BioCampus | Eje UI GreenMetric | Funcionalidad Implementada | Versión de Introducción | Versión de Maduración / Cierre |
+| Módulo de BioCampus | Eje UI GreenMetric | Funcionalidad Implementada | Versión de Introducción | Versión Consolidada |
 | :--- | :--- | :--- | :---: | :---: |
-| **Reciclaje y Puntos Limpios** | **WS** (Waste / Residuos) | Registro de pesaje, cálculo de puntos, tipos de material | v1.0.0 | v1.0.4 (Gráficas) |
+| **Reciclaje y Puntos Limpios** | **WS** (Waste / Residuos) | Registro de pesaje, cálculo de puntos, tipos de material | v1.0.0 | v1.0.4 (Gráficas) / v1.0.9 |
 | **Plano y Mapa de Estaciones** | **WS** (Waste) & **SI** (Infraestructura) | Croquis arquitectónico URBE con pines de ubicación | v1.0.5 | v1.0.5 |
 | **Certificados y Reportes PDF** | **WS** (Waste) & **ED** (Educación) | Generación foliada, guardado y compartición nativa | v1.0.4 | v1.0.6 (Capacitor Share) |
-| **Áreas Verdes del Campus** | **SI** (Setting & Infrastructure) | Catálogo de flora, fichas botánicas y cuidado | v1.0.0 | v1.0.4 |
+| **Áreas Verdes del Campus** | **SI** (Setting & Infrastructure) | Catálogo de flora, fichas botánicas y cuidado | v1.0.0 | v1.0.4 / v1.0.9 |
 | **Reconocimiento de Bloques** | **SI** (Infraestructura) | Check-in presencial en Bloques A-F y Rectorado | v1.0.4 | v1.0.4 |
 | **Rutas con Sombra y Clima** | **EC** (Energy & Climate Change) | Monitoreo meteorológico, índice UV y rutas protegidas | v1.0.0 | v1.0.1 (Clima en vivo) |
 | **Feed Comunitario y Muro** | **ED** (Education) & Social | Publicaciones en tiempo real, fotos y reacciones | v1.0.2 | v1.0.8 (Supabase Realtime) |
 | **Gamificación y Ranking** | **ED** (Education) | Sistema de XP, niveles, mascotas de podio, duelos QR | v1.0.0 | v1.0.1 (Duelos y Podio) |
 | **Tienda Ecológica y Premios** | Transversal | Canje de EcoCoins por avatares y títulos de honor | v1.0.0 | v1.0.1 (XP histórica) |
 | **Recuperación de Contraseña** | Seguridad y Plataforma | Flujo desatendido de reseteo en App y Web | v1.0.7 | v1.0.7 |
-| **Actualizador Autónomo** | Mantenimiento y Calidad | Verificación automática de APKs con `version.json` | v1.0.1 | v1.0.8 |
+| **Manual de Usuario Interactivo** | **ED** (Education) / Documentación | Visualizador web responsive y guía de referencia | v1.0.10 | v1.0.10 |
+| **Panel Nosotros y Autores** | Institucional y Autoría | Retratos fotográficos y perfiles ORCID verificados | v1.0.9 | v1.0.11 (3 autores completos) |
+| **Actualizador Autónomo** | Mantenimiento y Calidad | Verificación automática de APKs con `version.json` | v1.0.1 | v1.0.11 |
 
 ---
 
 ## 4. STACK TECNOLÓGICO Y DEPENDENCIAS POR VERSIÓN
-
-El software fue concebido bajo un estándar de alta eficiencia, bajo peso de instalación y compatibilidad cruzada:
 
 ### Frontend y Lógica de Aplicación
 - **React:** `18.3.1` (Arquitectura basada en componentes funcionales y Hooks reactivos).
@@ -293,7 +279,7 @@ El software fue concebido bajo un estándar de alta eficiencia, bajo peso de ins
 - **Lucide React:** Iconografía vectorial estilizada y consistente.
 - **Recharts:** Renderizado interactivo SVG de gráficos de barras y líneas para estadísticas.
 - **jsPDF & jsPDF-AutoTable:** Motor cliente de renderizado vectorial de documentos PDF.
-- **Canvas-Confetti:** Microinteracciones visuales de gamificación.
+- **Canvas-Confetti & Sonner:** Microinteracciones visuales y notificaciones toast.
 
 ### Runtime Móvil Nativo Android
 - **Capacitor Core & Android:** `6.2.x` (Capa de enlace entre el WebView moderno y el hardware de Android).

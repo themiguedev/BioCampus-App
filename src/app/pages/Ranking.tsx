@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { supabase, getEquippedPet, getEquippedTitle, getLifetimeXp, recordAllUsersLifetimeXp } from "../../lib/supabase";
 import { DuelModal } from "../components/DuelModal";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { getUniversity, getUserUniversity } from "../../lib/universities";
 
 interface User {
   id: string;
@@ -18,6 +19,7 @@ interface User {
   title: string;
   pet: string;
   petName: string;
+  university?: string;
   stats: { recycled: number; watered: number; streak: number };
   achievements: string[];
   isCurrentUser?: boolean;
@@ -246,6 +248,31 @@ function PublicProfileModal({ user, onClose, onChallenge }: { user: User; onClos
                 </span>
               </div>
             </div>
+
+            {/* Tarjeta destacada de Universidad en Maracaibo (solo visible al abrir más información del usuario) */}
+            {user.university && (
+              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-blue-500/10 dark:bg-white/5 border border-blue-500/30 shadow-sm w-full max-w-xs">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600/20 to-emerald-600/20 flex items-center justify-center text-2xl shrink-0">
+                  {getUniversity(user.university).emoji}
+                </div>
+                <div className="text-left flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-[#5a7a68] dark:text-[#8fcc9e] block">
+                      Universidad · Maracaibo
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788]">
+                      {getUniversity(user.university).badge}
+                    </span>
+                  </div>
+                  <span className="text-xs font-bold text-[#0f2e1f] dark:text-[#d8f3dc] truncate block">
+                    {getUniversity(user.university).name}
+                  </span>
+                  <span className="text-[10px] text-[#5a7a68] dark:text-[#8fcc9e] truncate block">
+                    📍 {getUniversity(user.university).campusName}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Retar a Duelo CTA */}
@@ -359,6 +386,7 @@ export function Ranking() {
                 title,
                 pet: petData.emoji,
                 petName: petData.name,
+                university: isMe ? (p.university || getUserUniversity(p.id).code) : (p.university || "URBE"),
                 stats: {
                   recycled: Math.floor((p.kg_recycled || 0) * 2) || 0,
                   watered: 5,

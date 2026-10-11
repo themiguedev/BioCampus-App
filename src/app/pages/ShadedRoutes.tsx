@@ -1,7 +1,9 @@
+import { useState, useEffect } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { MapPin, TreePine, Thermometer } from "lucide-react";
 import { motion } from "motion/react";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { getUserUniversity, getCampusMapData, UniversityInfo } from "../../lib/universities";
 
 interface Route {
   id: string;
@@ -14,44 +16,21 @@ interface Route {
 }
 
 export function ShadedRoutes() {
-  const routes: Route[] = [
-    {
-      id: "1",
-      name: "Ruta Principal",
-      from: "Entrada Principal",
-      to: "Edificio A",
-      distance: "350m",
-      shadeLevel: 85,
-      trees: 12,
-    },
-    {
-      id: "2",
-      name: "Camino del Jardín",
-      from: "Biblioteca",
-      to: "Cafetería",
-      distance: "280m",
-      shadeLevel: 90,
-      trees: 18,
-    },
-    {
-      id: "3",
-      name: "Paseo Académico",
-      from: "Edificio B",
-      to: "Auditorio",
-      distance: "420m",
-      shadeLevel: 70,
-      trees: 9,
-    },
-    {
-      id: "4",
-      name: "Vía Verde",
-      from: "Parqueadero",
-      to: "Canchas",
-      distance: "310m",
-      shadeLevel: 95,
-      trees: 22,
-    },
-  ];
+  const [userUni, setUserUni] = useState<UniversityInfo>(() => getUserUniversity(null));
+  const [routes, setRoutes] = useState<Route[]>(() => {
+    const uni = getUserUniversity(null);
+    return (getCampusMapData(uni.code).routes as Route[]) || [];
+  });
+
+  useEffect(() => {
+    const syncUni = () => {
+      const current = getUserUniversity(null);
+      setUserUni(current);
+      setRoutes((getCampusMapData(current.code).routes as Route[]) || []);
+    };
+    window.addEventListener("biocampus_university_changed", syncUni);
+    return () => window.removeEventListener("biocampus_university_changed", syncUni);
+  }, []);
 
   const getShadeLevelColor = (level: number) => {
     if (level >= 80) return "text-[#2d7a4f] dark:text-[#52b788]";
@@ -80,11 +59,20 @@ export function ShadedRoutes() {
             position="bottom"
             align="start"
             icon="info"
-            content="Caminos peatonales dentro de URBE que aprovechan la vegetación y copas de árboles para reducir la radiación solar y la sensación térmica en Maracaibo."
+            content={`Caminos peatonales dentro de ${userUni.shortName} que aprovechan la vegetación y copas de árboles para reducir la radiación solar y la sensación térmica en Maracaibo.`}
           />
         </div>
-        <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
-          Camina bajo la sombra de los árboles
+        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-1">
+            <span>{userUni.emoji}</span>
+            <span>{userUni.shortName}</span>
+          </span>
+          <span className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
+            {userUni.campusName}
+          </span>
+        </div>
+        <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
+          Camina bajo la sombra de los árboles del campus
         </p>
       </motion.div>
 

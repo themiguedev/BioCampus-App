@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { useNavigate } from "react-router";
-import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, Camera, Flame, Target, CheckCircle2, ChevronRight, Gift, CloudRain } from "lucide-react";
+import { Recycle, Trees, Trophy, ShoppingBag, Sparkles, Users, Camera, Flame, Target, CheckCircle2, ChevronRight, Gift, CloudRain, Gamepad2, GraduationCap } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase, updateDailyStreak, getDailyStreak, getCachedProfileLocally, cacheProfileLocally, getLifetimeXp, recordLifetimeXp, addLifetimeXp } from "../../lib/supabase";
 import { triggerHapticSelection, triggerHapticImpact, triggerHapticSuccess } from "../../lib/haptics";
@@ -14,6 +14,7 @@ import { EcoTooltip } from "../components/EcoTooltip";
 import { GreenMetricCard } from "../components/GreenMetricCard";
 import { PersonalStatsCharts } from "../components/PersonalStatsCharts";
 import { checkAndNotifyWeatherConditions, getCampusWeather, WeatherData } from "../../lib/weather";
+import { getUserUniversity, getUniversity, UniversityInfo } from "../../lib/universities";
 
 const container = {
   hidden: {},
@@ -32,6 +33,7 @@ const modules = [
   { icon: Trees,      title: "Áreas Verdes", description: "Cuida las plantas",      path: "/app/green-areas", gradient: "from-[#8fcc9e] to-[#52b788]" },
   { icon: Users,      title: "Comunidad",    description: "Valida reportes",        path: "/app/community",   gradient: "from-[#60b4d0] to-[#2d7a8a]" },
   { icon: Camera,     title: "Check-in Bloques", description: "Foto y presencia",   path: "/app/checkin",     gradient: "from-[#2d7a4f] to-[#163f28]" },
+  { icon: Gamepad2,   title: "BioKids (Niños)", description: "Minijuegos ecológicos", path: "/app/kids",     gradient: "from-[#ec4899] to-[#8b5cf6]" },
   { icon: Trophy,     title: "Ranking",      description: "Ve tu posición",         path: "/app/ranking",     gradient: "from-[#ffd700] to-[#cd7f32]" },
   { icon: ShoppingBag,title: "Tienda",       description: "Compra cosméticos",      path: "/app/shop",        gradient: "from-[#52b788] to-[#2d7a4f]" },
   { icon: CloudRain,  title: "Clima Campus", description: "Pronóstico y alertas",   path: "/app/weather",     gradient: "from-[#3b82f6] to-[#1d4ed8]" },
@@ -86,6 +88,7 @@ export function Dashboard() {
     return localStorage.getItem(`biocampus_reward_claimed_${todayStr}`) === "true";
   });
   const [campusWeather, setCampusWeather] = useState<WeatherData | null>(null);
+  const [userUniversity, setUserUniversity] = useState<UniversityInfo>(() => getUserUniversity(null));
 
   // Usar el XP acumulado histórico: nunca se reduce por compras en la tienda
   const lifetimeXP = getLifetimeXp(userId, userPoints);
@@ -211,7 +214,13 @@ export function Dashboard() {
       }
     }
     fetchUserData();
-  }, []);
+
+    const handleUniChanged = () => {
+      setUserUniversity(getUserUniversity(userId));
+    };
+    window.addEventListener("biocampus_university_changed", handleUniChanged);
+    return () => window.removeEventListener("biocampus_university_changed", handleUniChanged);
+  }, [userId]);
 
   useEffect(() => {
     const t = setTimeout(() => setBarWidth(progressPercent), 400);
@@ -293,9 +302,15 @@ export function Dashboard() {
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
             Hola, {userName} 👋
           </h1>
-          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
-            ¡Sigue haciendo la diferencia!
-          </p>
+          <div
+            onClick={() => navigate("/app/profile")}
+            className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-[#52b788]/20 border border-[#52b788]/40 text-[#2d7a4f] dark:text-[#52b788] text-xs font-bold cursor-pointer hover:bg-[#52b788]/30 transition-colors"
+            title="Toca para ver o cambiar tu universidad"
+          >
+            <span>{userUniversity.emoji}</span>
+            <span>{userUniversity.shortName}</span>
+            <span className="text-[10px] opacity-75 hidden sm:inline">· {userUniversity.campusName}</span>
+          </div>
         </div>
 
         {/* Daily Streak Badge 🔥 */}
@@ -549,6 +564,46 @@ export function Dashboard() {
             })}
           </div>
         </GlassCard>
+      </motion.div>
+
+      {/* Banner Especial: Módulo Infantil BioKids */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        onClick={() => {
+          triggerHapticSelection();
+          navigate("/app/kids");
+        }}
+        className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white shadow-xl cursor-pointer relative overflow-hidden group border border-white/30"
+      >
+        <div className="absolute right-2 -bottom-2 text-6xl opacity-20 group-hover:scale-110 transition-transform select-none pointer-events-none">
+          🎮
+        </div>
+        <div className="flex items-center gap-3.5 relative z-10">
+          <div className="w-13 h-13 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-3xl shadow-inner shrink-0 animate-bounce">
+            👶
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/30 text-white">
+                Módulo para Niños ✨
+              </span>
+              <span className="text-[11px] font-bold text-amber-200 ml-auto">
+                ⭐ 4 Minijuegos
+              </span>
+            </div>
+            <h3 className="font-black text-base leading-tight">
+              BioKids: ¡Aprende Cuidando el Planeta!
+            </h3>
+            <p className="text-xs text-white/90 mt-0.5 truncate">
+              Superclasificador 3R, Rescate del Lago de Maracaibo y Jardín Mágico
+            </p>
+          </div>
+          <ChevronRight className="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform shrink-0" />
+        </div>
       </motion.div>
 
       {/* Modules Grid — staggered */}

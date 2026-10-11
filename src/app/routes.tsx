@@ -13,6 +13,7 @@ const Ranking = lazy(() => import("./pages/Ranking").then((m) => ({ default: m.R
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
 const Shop = lazy(() => import("./pages/Shop").then((m) => ({ default: m.Shop })));
 const WeatherForecast = lazy(() => import("./pages/WeatherForecast").then((m) => ({ default: m.WeatherForecast })));
+const BioKids = lazy(() => import("./pages/BioKids").then((m) => ({ default: m.BioKids })));
 
 function LazyRoute({ Component }: { Component: React.ComponentType }) {
   return (
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
       { path: "profile", element: <LazyRoute Component={Profile} /> },
       { path: "shop", element: <LazyRoute Component={Shop} /> },
       { path: "weather", element: <LazyRoute Component={WeatherForecast} /> },
+      { path: "kids", element: <LazyRoute Component={BioKids} /> },
     ],
   },
 ]);

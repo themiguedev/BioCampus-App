@@ -12,6 +12,11 @@ import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
 import { RecyclingMapModal } from "../components/RecyclingMapModal";
 import { RecyclingChartsSection } from "../components/RecyclingChartsSection";
+import {
+  getUserUniversity,
+  getUniversity,
+  UniversityInfo,
+} from "../../lib/universities";
 
 type WasteType = "plastic" | "paper" | "glass" | "organic";
 
@@ -63,9 +68,10 @@ export function Recycling() {
   const [showGuide, setShowGuide] = useState<boolean>(true);
   const [showMapModal, setShowMapModal] = useState<boolean>(false);
   const [userId, setUserId] = useState<string>("guest");
-  const [userName, setUserName] = useState<string>("Estudiante URBE");
-  const [userEmail, setUserEmail] = useState<string>("estudiante@urbe.edu.ve");
+  const [userName, setUserName] = useState<string>("Estudiante BioCampus");
+  const [userEmail, setUserEmail] = useState<string>("estudiante@biocampus.edu.ve");
   const [userLevel, setUserLevel] = useState<number>(1);
+  const [userUniversity, setUserUniversityState] = useState<UniversityInfo>(() => getUserUniversity());
   const [streak, setStreak] = useState<number>(3);
   const [dailyCount, setDailyCount] = useState<number>(0);
   const [history, setHistory] = useState<RecyclingAction[]>([
@@ -75,6 +81,14 @@ export function Recycling() {
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleUniChanged = () => {
+      setUserUniversityState(getUserUniversity());
+    };
+    window.addEventListener("biocampus_university_changed", handleUniChanged);
+    return () => window.removeEventListener("biocampus_university_changed", handleUniChanged);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -89,7 +103,7 @@ export function Recycling() {
             
             const { data: prof } = await supabase
               .from("profiles")
-              .select("full_name, email, level, points")
+              .select("full_name, email, level, points, university")
               .eq("id", user.id)
               .single();
 
@@ -97,6 +111,7 @@ export function Recycling() {
               if (prof.full_name) setUserName(prof.full_name);
               if (prof.email) setUserEmail(prof.email);
               if (prof.level) setUserLevel(prof.level);
+              if (prof.university) setUserUniversityState(getUniversity(prof.university));
             }
 
             const { data: logs } = await supabase
@@ -228,7 +243,7 @@ export function Recycling() {
             position="bottom"
             align="end"
             icon="info"
-            content={`Puedes registrar hasta ${MAX_DAILY_RECYCLE} reciclajes diarios en los contenedores correspondientes de URBE. Cada tipo otorga puntos XP y aporta al ranking ecológico.`}
+            content={`Puedes registrar hasta ${MAX_DAILY_RECYCLE} reciclajes diarios en los contenedores correspondientes de ${userUniversity.shortName}. Cada tipo otorga puntos XP y aporta al ranking ecológico.`}
           />
           <div className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 ${
             isLimitReached
@@ -351,7 +366,7 @@ export function Recycling() {
                   Croquis de Puntos de Reciclaje
                 </span>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#2d7a4f] text-white shrink-0">
-                  Campus URBE
+                  Campus {userUniversity.shortName}
                 </span>
               </div>
               <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mt-0.5">
@@ -378,7 +393,7 @@ export function Recycling() {
               </div>
               <div>
                 <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc] text-sm sm:text-base">
-                  Guía de Puntos de Reciclaje Campus URBE ♻️
+                  Guía de Puntos de Reciclaje Campus {userUniversity.shortName} ♻️
                 </h3>
                 <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
                   Uso correcto y clasificación por color de contenedor
@@ -534,10 +549,11 @@ export function Recycling() {
         />
       </motion.div>
 
-      {/* Modal Interactivo de Croquis del Campus URBE */}
+      {/* Modal Interactivo de Croquis del Campus Adaptado */}
       <RecyclingMapModal
         open={showMapModal}
         onClose={() => setShowMapModal(false)}
+        initialUniversityCode={userUniversity.code}
         onSelectWasteType={(type) => {
           setSelectedType(type);
           const typeName = type === "plastic" ? "Plástico 🧴" : type === "paper" ? "Papel 📄" : type === "glass" ? "Vidrio 🫙" : "Orgánico 🍎";

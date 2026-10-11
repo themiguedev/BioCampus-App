@@ -4,9 +4,10 @@ import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { BioCampusLogo } from "../components/BioCampusLogo";
-import { Mail, Lock, User, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
+import { Mail, Lock, User, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, GraduationCap } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase } from "../../lib/supabase";
+import { MARACAIBO_UNIVERSITIES, UniversityCode, setUserUniversity, getUniversity } from "../../lib/universities";
 
 export function Login() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [selectedUniversity, setSelectedUniversity] = useState<UniversityCode>("URBE");
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -131,6 +133,7 @@ export function Login() {
     // Si Supabase aún no tiene credenciales válidas, permitir avance con aviso
     if (!import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL === "YOUR_SUPABASE_URL") {
       console.warn("Supabase no configurado. Entrando en modo demo...");
+      setUserUniversity(selectedUniversity, null);
       localStorage.setItem("biocampus-session-active", "true");
       navigate("/app");
       return;
@@ -139,26 +142,50 @@ export function Login() {
     setLoading(true);
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
         localStorage.setItem("biocampus-session-active", "true");
+        // Sincronizar universidad si ya existe en el perfil
+        if (data?.user?.id) {
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("university")
+            .eq("id", data.user.id)
+            .single();
+          if (prof?.university) {
+            setUserUniversity(prof.university as UniversityCode, data.user.id);
+          }
+        }
         navigate("/app");
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: {
               full_name: fullName,
+              university: selectedUniversity,
             },
             emailRedirectTo: "https://themiguedev.github.io/biocampus-download/",
           },
         });
         if (error) throw error;
-        setSuccessMsg("¡Registro exitoso! Te enviamos un correo de confirmación. Una vez confirmado en tu correo, podrás iniciar sesión.");
+        if (signUpData?.user?.id) {
+          await setUserUniversity(selectedUniversity, signUpData.user.id);
+          // Actualizar/asegurar perfil con universidad
+          await supabase.from("profiles").upsert({
+            id: signUpData.user.id,
+            email: email.trim(),
+            full_name: fullName.trim(),
+            university: selectedUniversity,
+          }).catch(() => {});
+        } else {
+          await setUserUniversity(selectedUniversity, null);
+        }
+        setSuccessMsg("¡Registro exitoso! Te enviamos un correo de confirmación. Una vez confirmado en tu correo, podrás iniciar sesión con tu campus asignado.");
         setIsLogin(true);
       }
     } catch (err: any) {
@@ -299,22 +326,55 @@ export function Login() {
             ) : (
               <>
                 {!isLogin && !isForgot && (
-                  <div className="space-y-2">
-                    <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
-                      Nombre Completo
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
-                      <Input
-                        type="text"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Tu nombre completo"
-                        className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
-                      />
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e]">
+                        Nombre Completo
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#5a7a68] dark:text-[#8fcc9e]" />
+                        <Input
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Tu nombre completo"
+                          className="pl-10 bg-white/60 dark:bg-white/5 border-[#2d7a4f]/20 focus:border-[#52b788] rounded-xl h-12"
+                        />
+                      </div>
                     </div>
-                  </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] flex items-center gap-1.5 font-medium">
+                          <GraduationCap className="h-4 w-4 text-[#2d7a4f] dark:text-[#52b788]" />
+                          Universidad en Maracaibo
+                        </label>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788]">
+                          {getUniversity(selectedUniversity).badge}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <select
+                          value={selectedUniversity}
+                          onChange={(e) => setSelectedUniversity(e.target.value as UniversityCode)}
+                          className="w-full bg-white/70 dark:bg-black/30 border border-[#2d7a4f]/25 dark:border-[#52b788]/30 focus:border-[#52b788] text-[#0f2e1f] dark:text-[#d8f3dc] text-sm rounded-xl h-12 pl-3.5 pr-8 outline-none font-medium appearance-none cursor-pointer transition-all shadow-sm"
+                        >
+                          {MARACAIBO_UNIVERSITIES.map((u) => (
+                            <option key={u.code} value={u.code} className="bg-white dark:bg-[#0f2e1f] text-[#0f2e1f] dark:text-[#d8f3dc]">
+                              {u.emoji} {u.shortName} · {u.campusName}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#5a7a68] dark:text-[#8fcc9e] text-xs">
+                          ▼
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] px-1 leading-tight">
+                        📍 {getUniversity(selectedUniversity).address}
+                      </p>
+                    </div>
+                  </>
                 )}
 
                 <div className="space-y-2">
@@ -431,7 +491,7 @@ export function Login() {
         </GlassCard>
 
         <p className="text-center mt-6 text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-          Universidad Privada Dr. Rafael Belloso Chacín
+          BioCampus · Red Ecológica de Universidades de Maracaibo
         </p>
       </motion.div>
     </div>

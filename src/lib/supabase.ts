@@ -10,6 +10,7 @@ export interface Profile {
   id: string;
   email: string;
   full_name: string;
+  university?: string;
   avatar_url?: string;
   points: number;
   level: number;

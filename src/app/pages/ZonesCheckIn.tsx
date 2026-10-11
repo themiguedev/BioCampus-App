@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { BlockRecognitionModal } from "../components/BlockRecognitionModal";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase, recordLifetimeXp } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { getUserUniversity, getCampusMapData, UniversityInfo } from "../../lib/universities";
 
 interface Zone {
   id: string;
@@ -91,7 +92,24 @@ const initialZones: Zone[] = [
 ];
 
 export function ZonesCheckIn() {
-  const [zones, setZones] = useState<Zone[]>(initialZones);
+  const [userUni, setUserUni] = useState<UniversityInfo>(() => getUserUniversity(null));
+  const [zones, setZones] = useState<Zone[]>(() => {
+    const uni = getUserUniversity(null);
+    return (getCampusMapData(uni.code).zones as Zone[]) || initialZones;
+  });
+
+  useEffect(() => {
+    const syncUni = () => {
+      const current = getUserUniversity(null);
+      setUserUni(current);
+      const data = getCampusMapData(current.code);
+      if (data?.zones) {
+        setZones(data.zones as Zone[]);
+      }
+    };
+    window.addEventListener("biocampus_university_changed", syncUni);
+    return () => window.removeEventListener("biocampus_university_changed", syncUni);
+  }, []);
   const [recognitionModal, setRecognitionModal] = useState<{
     isOpen: boolean;
     zoneId: string | null;
@@ -176,10 +194,19 @@ export function ZonesCheckIn() {
             position="bottom"
             align="start"
             icon="info"
-            content="Toma una foto a la fachada o letrero de cualquier bloque universitario de URBE. El modelo de visión artificial identificará el edificio y registrará tu check-in ecológico."
+            content={`Toma una foto a la fachada o letrero de cualquier bloque de ${userUni.shortName}. El modelo de visión artificial identificará el edificio y registrará tu check-in ecológico.`}
           />
         </div>
-        <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
+        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-1">
+            <span>{userUni.emoji}</span>
+            <span>{userUni.shortName}</span>
+          </span>
+          <span className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
+            {userUni.campusName}
+          </span>
+        </div>
+        <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
           Toma una foto al bloque para que la IA lo reconozca y marque tu presencia
         </p>
       </motion.div>

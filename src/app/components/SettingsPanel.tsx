@@ -502,7 +502,7 @@ function NosotrosView() {
 
         <div>
           <h2 className="text-2xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">BioCampus</h2>
-          <p className="text-sm text-[#52b788] font-semibold mt-0.5">Versión 1.0.0</p>
+          <p className="text-sm text-[#52b788] font-semibold mt-0.5">Versión {APP_VERSION}</p>
         </div>
 
         <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] leading-relaxed max-w-xs">
@@ -552,9 +552,6 @@ function NosotrosView() {
                           />
                         </svg>
                         <span className="font-semibold">{c.orcid}</span>
-                        <span className="text-[10px] font-sans text-[#5a7a68] dark:text-[#8fcc9e] group-hover:text-[#2d7a4f] dark:group-hover:text-[#52b788]">
-                          (código orcid)
-                        </span>
                       </a>
                     )}
                     <p className="text-xs text-[#52b788] dark:text-[#52b788]">{c.role}</p>

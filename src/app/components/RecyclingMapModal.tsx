@@ -1,124 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   X, MapPin, Droplet, FileText, Wine, Apple, CheckCircle2, 
-  Compass, Sparkles, Navigation, Layers, ZoomIn, ZoomOut, RotateCcw
+  Compass, Sparkles, Navigation, Layers, ZoomIn, ZoomOut, RotateCcw,
+  Building2, ChevronDown, Check, Globe, HelpCircle
 } from "lucide-react";
+import { toast } from "sonner";
 import urbeMapImg from "../../assets/mapa_urbe_croquis.png";
+import {
+  MARACAIBO_UNIVERSITIES,
+  UniversityCode,
+  UniversityInfo,
+  getUniversity,
+  getUserUniversity,
+  setUserUniversity,
+  getCampusMapData,
+  CampusRecyclingPoint,
+} from "../../lib/universities";
 
-type WasteType = "plastic" | "paper" | "glass" | "organic";
+export type WasteType = "plastic" | "paper" | "glass" | "organic";
 
-export interface RecyclingPoint {
-  id: string;
-  num: number;
-  name: string;
-  zone: string;
-  building: string;
-  locationDesc: string;
-  coords: { x: number; y: number }; // SVG coordinates based on 1024 x 744 map
-  acceptedTypes: WasteType[];
-  tips: string;
-  status: "Operativo" | "Activo";
-}
-
-export const RECYCLING_POINTS: RecyclingPoint[] = [
-  {
-    id: "punto-central-urbe",
-    num: 1,
-    name: "Punto Edificio Central URBE",
-    building: "Universidad Rafael Belloso Chacín (URBE)",
-    zone: "Edificio Central · Cafetería y Feria de Comida",
-    locationDesc: "Planta baja del Edificio Central, acceso a la feria de comida y mesas centrales.",
-    coords: { x: 442, y: 355 },
-    acceptedTypes: ["plastic", "paper", "glass", "organic"],
-    tips: "Punto principal de alta afluencia. Ideal para botellas PET, bandejas descartables limpias y residuos orgánicos.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-biblioteca",
-    num: 2,
-    name: "Punto Biblioteca Central",
-    building: "Biblioteca",
-    zone: "Biblioteca Central URBE",
-    locationDesc: "Hall de entrada principal, pasillo junto a casilleros y módulos de estudio.",
-    coords: { x: 505, y: 245 },
-    acceptedTypes: ["paper", "plastic"],
-    tips: "Contenedores especiales para hojas de examen, copias, cuadernos sin espiral y botellas de agua.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-bloque-g",
-    num: 3,
-    name: "Punto Bloque G",
-    building: "Bloque G",
-    zone: "Bloque G · Laboratorios de Computación e Ingeniería",
-    locationDesc: "Planta baja del Bloque G, pasillo techado frente a laboratorios de informática.",
-    coords: { x: 260, y: 530 },
-    acceptedTypes: ["plastic", "glass", "organic"],
-    tips: "Depósito para botellas plásticas PET, tapas y refrigerios tras sesiones en laboratorios.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-bloques-abc",
-    num: 4,
-    name: "Punto Bloques A, B y C",
-    building: "Bloque B / Bloque C",
-    zone: "Pasillo Peatonal Interbloques (A, B, C)",
-    locationDesc: "Caminería techada central conectando el Bloque B con el Bloque C.",
-    coords: { x: 395, y: 460 },
-    acceptedTypes: ["plastic", "paper", "organic"],
-    tips: "Paso constante de estudiantes entre cambio de clases en aulas.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-rectorado",
-    num: 5,
-    name: "Punto Rectorado y Auditorio",
-    building: "Rectorado / Auditorio",
-    zone: "Sector Administrativo y Cultural",
-    locationDesc: "Explanada entre el Auditorio y la entrada principal de Rectorado.",
-    coords: { x: 585, y: 520 },
-    acceptedTypes: ["paper", "plastic"],
-    tips: "Recolección de papel administrativo, sobres de correspondencia y envases personales.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-bloque-f",
-    num: 6,
-    name: "Punto Bloque F y Bloque E",
-    building: "Bloque F / Bloque E",
-    zone: "Bloque F y E · Aulas y Decanatos",
-    locationDesc: "Pasillo exterior de acceso central a las aulas del Bloque F y Bloque E.",
-    coords: { x: 610, y: 345 },
-    acceptedTypes: ["plastic", "paper"],
-    tips: "Acceso directo para estudiantes de Humanidades, Comunicación Social y Decanatos.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-canchas",
-    num: 7,
-    name: "Punto Canchas Deportivas",
-    building: "Cancha Multiusos / Cancha de Softbol",
-    zone: "Complejo Deportivo URBE",
-    locationDesc: "Acceso lateral de las Canchas Multiusos junto a bebederos de hidratación.",
-    coords: { x: 360, y: 155 },
-    acceptedTypes: ["plastic", "glass"],
-    tips: "Especial para botellas deportivas isotónicas, tapas y recipientes de hidratación.",
-    status: "Operativo",
-  },
-  {
-    id: "punto-estacionamiento",
-    num: 8,
-    name: "Punto Estacionamiento y Talleres",
-    building: "Estacionamiento / Taller",
-    zone: "Estacionamiento General Oeste",
-    locationDesc: "Caminería de acceso peatonal desde el estacionamiento hacia Talleres y Bloque G.",
-    coords: { x: 235, y: 260 },
-    acceptedTypes: ["plastic", "paper"],
-    tips: "Punto de llegada y salida vehicular del campus.",
-    status: "Operativo",
-  },
-];
+// Exported for backwards compatibility with any existing imports
+export type RecyclingPoint = CampusRecyclingPoint;
+export const RECYCLING_POINTS: CampusRecyclingPoint[] = getCampusMapData("URBE").recyclingPoints;
 
 const WASTE_INFO: Record<WasteType, { label: string; emoji: string; color: string; bgBadge: string }> = {
   plastic: { label: "Plástico", emoji: "🧴", color: "#2563eb", bgBadge: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30" },
@@ -131,24 +35,77 @@ interface RecyclingMapModalProps {
   open: boolean;
   onClose: () => void;
   onSelectWasteType?: (type: WasteType) => void;
+  initialUniversityCode?: UniversityCode;
 }
 
-export function RecyclingMapModal({ open, onClose, onSelectWasteType }: RecyclingMapModalProps) {
-  const [selectedPointId, setSelectedPointId] = useState<string>("punto-central-urbe");
+export function RecyclingMapModal({ 
+  open, 
+  onClose, 
+  onSelectWasteType,
+  initialUniversityCode 
+}: RecyclingMapModalProps) {
+  const [activeUniversityCode, setActiveUniversityCode] = useState<UniversityCode>(() => {
+    if (initialUniversityCode) return initialUniversityCode;
+    return getUserUniversity().code;
+  });
+
+  const [showUniDropdown, setShowUniDropdown] = useState(false);
   const [filterType, setFilterType] = useState<WasteType | "all">("all");
   const [activeTab, setActiveTab] = useState<"map" | "list">("map");
   const [zoomLevel, setZoomLevel] = useState<number>(1);
 
+  // Escuchar cambios de universidad en otras partes de la app
+  useEffect(() => {
+    const handleUniChange = (e: Event) => {
+      const custom = e as CustomEvent<{ university: UniversityCode }>;
+      if (custom.detail?.university) {
+        setActiveUniversityCode(custom.detail.university);
+      }
+    };
+    window.addEventListener("biocampus_university_changed", handleUniChange);
+    return () => window.removeEventListener("biocampus_university_changed", handleUniChange);
+  }, []);
+
+  // Sincronizar si cambia initialUniversityCode
+  useEffect(() => {
+    if (initialUniversityCode) {
+      setActiveUniversityCode(initialUniversityCode);
+    }
+  }, [initialUniversityCode]);
+
+  // Obtener datos del campus activo
+  const campusData = useMemo(() => {
+    return getCampusMapData(activeUniversityCode);
+  }, [activeUniversityCode]);
+
+  const currentPoints = campusData.recyclingPoints;
+  const currentUni = campusData.university;
+
+  // Estado del punto seleccionado (inicializado con el primer punto del campus)
+  const [selectedPointId, setSelectedPointId] = useState<string>(() => {
+    return currentPoints[0]?.id || "urbe-central";
+  });
+
+  // Asegurar que el punto seleccionado pertenezca al campus activo
+  useEffect(() => {
+    if (currentPoints.length > 0) {
+      const exists = currentPoints.some((p) => p.id === selectedPointId);
+      if (!exists) {
+        setSelectedPointId(currentPoints[0].id);
+      }
+    }
+  }, [activeUniversityCode, currentPoints, selectedPointId]);
+
   if (!open) return null;
 
-  const selectedPoint = RECYCLING_POINTS.find((p) => p.id === selectedPointId) || RECYCLING_POINTS[0];
+  const selectedPoint = currentPoints.find((p) => p.id === selectedPointId) || currentPoints[0];
 
-  const filteredPoints = RECYCLING_POINTS.filter((p) => {
+  const filteredPoints = currentPoints.filter((p) => {
     if (filterType === "all") return true;
     return p.acceptedTypes.includes(filterType);
   });
 
-  const handleSelectPoint = (point: RecyclingPoint) => {
+  const handleSelectPoint = (point: CampusRecyclingPoint) => {
     setSelectedPointId(point.id);
   };
 
@@ -159,19 +116,40 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
     onClose();
   };
 
+  const handleSwitchUniversity = (code: UniversityCode) => {
+    setActiveUniversityCode(code);
+    setShowUniDropdown(false);
+    const newCampus = getCampusMapData(code);
+    if (newCampus.recyclingPoints.length > 0) {
+      setSelectedPointId(newCampus.recyclingPoints[0].id);
+    }
+    toast.success(`Mapa adaptado a ${newCampus.university.shortName}`, {
+      description: newCampus.university.campusName,
+    });
+  };
+
+  const handleSetAsMyDefault = async () => {
+    await setUserUniversity(activeUniversityCode);
+    toast.success(`${currentUni.shortName} establecida como tu universidad principal`, {
+      description: "Tu perfil, zonas y mapa se han actualizado.",
+    });
+  };
+
+  const isUserUniversity = getUserUniversity().code === activeUniversityCode;
+
   const handleZoomIn = () => setZoomLevel((z) => Math.min(Number((z + 0.3).toFixed(1)), 2.2));
   const handleZoomOut = () => setZoomLevel((z) => Math.max(Number((z - 0.3).toFixed(1)), 1));
   const handleResetZoom = () => setZoomLevel(1);
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/75 backdrop-blur-md"
+          className="absolute inset-0 bg-black/80 backdrop-blur-md"
           onClick={onClose}
         />
 
@@ -181,36 +159,111 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.92, opacity: 0, y: 20 }}
           transition={{ type: "spring", stiffness: 320, damping: 28 }}
-          className="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white dark:bg-[#0c2317] rounded-3xl shadow-2xl border border-[#52b788]/30 overflow-hidden"
+          className="relative w-full max-w-4xl max-h-[94vh] flex flex-col bg-white dark:bg-[#0c2317] rounded-3xl shadow-2xl border border-[#52b788]/30 overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-black/10 dark:border-white/10 bg-gradient-to-r from-[#2d7a4f]/10 via-transparent to-[#52b788]/10 shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md">
-                <Compass className="h-5 w-5 animate-spin-slow" />
+          <div className="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-black/10 dark:border-white/10 bg-gradient-to-r from-[#2d7a4f]/10 via-transparent to-[#52b788]/10 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div 
+                className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0 font-black text-sm"
+                style={{ backgroundColor: currentUni.color }}
+              >
+                {currentUni.emoji}
               </div>
-              <div>
-                <h3 className="font-extrabold text-[#0f2e1f] dark:text-[#d8f3dc] text-base sm:text-lg leading-tight flex items-center gap-1.5">
-                  Croquis del Campus URBE 🗺️
-                </h3>
-                <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-                  Puntos ecológicos y contenedores clasificados
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h3 className="font-extrabold text-[#0f2e1f] dark:text-[#d8f3dc] text-sm sm:text-base leading-tight truncate">
+                    Plano de Campus {currentUni.shortName}
+                  </h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788] shrink-0">
+                    {currentUni.badge}
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+                  {currentUni.campusName} · Maracaibo
                 </p>
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              aria-label="Cerrar croquis"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/10 dark:hover:bg-white/20 transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* University Switcher Pill */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowUniDropdown(!showUniDropdown)}
+                  className="px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 border border-black/10 dark:border-white/10 flex items-center gap-1.5 text-xs font-bold text-[#0f2e1f] dark:text-[#d8f3dc] transition-all"
+                  title="Cambiar universidad"
+                >
+                  <span>🏛️</span>
+                  <span className="hidden sm:inline">Cambiar sede</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </button>
+
+                {/* Dropdown Menu */}
+                {showUniDropdown && (
+                  <div className="absolute right-0 top-full mt-2 w-72 max-h-80 overflow-y-auto bg-white dark:bg-[#0c2317] rounded-2xl shadow-2xl border-2 border-[#52b788]/40 p-2 z-50 space-y-1">
+                    <div className="px-2.5 py-1.5 border-b border-black/5 dark:border-white/5 text-[11px] font-bold text-[#5a7a68] dark:text-[#8fcc9e]">
+                      Universidades de Maracaibo:
+                    </div>
+                    {MARACAIBO_UNIVERSITIES.map((u) => {
+                      const isSelected = u.code === activeUniversityCode;
+                      return (
+                        <button
+                          key={u.code}
+                          type="button"
+                          onClick={() => handleSwitchUniversity(u.code)}
+                          className={`w-full p-2 rounded-xl text-left flex items-center justify-between text-xs transition-all ${
+                            isSelected
+                              ? "bg-[#2d7a4f] text-white font-bold shadow-xs"
+                              : "hover:bg-black/5 dark:hover:bg-white/10 text-[#0f2e1f] dark:text-[#d8f3dc]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <span className="text-base">{u.emoji}</span>
+                            <div className="overflow-hidden">
+                              <p className="truncate font-bold leading-tight">{u.shortName}</p>
+                              <span className={`text-[10px] block truncate ${isSelected ? "text-emerald-100" : "text-[#5a7a68] dark:text-[#8fcc9e]"}`}>
+                                {u.campusName}
+                              </span>
+                            </div>
+                          </div>
+                          {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={onClose}
+                aria-label="Cerrar croquis"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/10 dark:hover:bg-white/20 transition-colors"
+              >
+                <X className="h-4 w-4 sm:h-5 sm:w-5" />
+              </button>
+            </div>
           </div>
 
+          {/* Sede status bar & Quick set default */}
+          {!isUserUniversity && (
+            <div className="px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+              <span className="truncate">
+                Viendo mapa de <strong>{currentUni.shortName}</strong> (Tu perfil está configurado en otra sede).
+              </span>
+              <button
+                type="button"
+                onClick={handleSetAsMyDefault}
+                className="font-bold underline hover:opacity-80 shrink-0 text-[11px]"
+              >
+                Fijar en mi perfil
+              </button>
+            </div>
+          )}
+
           {/* Filter Bar & View Mode Toggle */}
-          <div className="px-4 sm:px-5 py-2.5 border-b border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="px-3 sm:px-5 py-2.5 border-b border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
             {/* Filter chips */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar max-w-full">
               <button
@@ -222,7 +275,7 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                     : "bg-black/5 dark:bg-white/5 text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/10"
                 }`}
               >
-                Todos ({RECYCLING_POINTS.length})
+                Todos ({currentPoints.length})
               </button>
 
               {(["plastic", "paper", "glass", "organic"] as WasteType[]).map((type) => {
@@ -278,13 +331,13 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
             
             {activeTab === "map" ? (
               <>
-                {/* Official Croquis Container with SVG overlay */}
-                <div className="relative w-full rounded-2xl overflow-hidden border border-[#52b788]/30 bg-[#d8caa8]/30 shadow-inner select-none">
+                {/* Adaptive Map Container with SVG overlay */}
+                <div className="relative w-full rounded-2xl overflow-hidden border border-[#52b788]/30 bg-[#d8caa8]/30 dark:bg-[#07160e] shadow-inner select-none">
                   
                   {/* Floating Map Info Tag */}
                   <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-black/80 backdrop-blur-xs border border-black/10 dark:border-white/10 text-[10px] font-bold text-[#0f2e1f] dark:text-[#d8f3dc] shadow-sm">
                     <span className="w-2 h-2 rounded-full bg-[#10b981] animate-ping" />
-                    <span>PLANO OFICIAL · CAMPUS URBE</span>
+                    <span>PLANO DE CAMPUS · {currentUni.shortName}</span>
                   </div>
 
                   {/* Zoom Controls */}
@@ -337,113 +390,186 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                         <filter id="activeMarkerGlow" x="-50%" y="-50%" width="200%" height="200%">
                           <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="#10b981" floodOpacity="0.95" />
                         </filter>
+
+                        {/* Patrones de áreas verdes y caminerías */}
+                        <linearGradient id="grassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#d1e7dd" />
+                          <stop offset="100%" stopColor="#c3e6cb" />
+                        </linearGradient>
+                        <linearGradient id="grassGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#0c2e1c" />
+                          <stop offset="100%" stopColor="#092215" />
+                        </linearGradient>
+                        <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#0284c7" stopOpacity="0.4" />
+                          <stop offset="100%" stopColor="#0369a1" stopOpacity="0.85" />
+                        </linearGradient>
                       </defs>
 
-                      {/* Official Croquis Image Background */}
-                      <image
-                        href={urbeMapImg}
-                        x="0"
-                        y="0"
-                        width="1024"
-                        height="744"
-                        preserveAspectRatio="xMidYMid meet"
-                      />
+                      {/* RENDERING SEGÚN UNIVERSIDAD */}
+                      {activeUniversityCode === "URBE" ? (
+                        <>
+                          {/* Official Croquis Image Background para URBE */}
+                          <image
+                            href={urbeMapImg}
+                            x="0"
+                            y="0"
+                            width="1024"
+                            height="744"
+                            preserveAspectRatio="xMidYMid meet"
+                          />
 
-                      {/* Interactive Building Click Hitboxes */}
-                      {/* Bloque G */}
-                      <rect
-                        x="200" y="450" width="115" height="155" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-bloque-g")}
-                      >
-                        <title>Bloque G</title>
-                      </rect>
+                          {/* Hitboxes interactivos de URBE */}
+                          <rect
+                            x="200" y="450" width="115" height="155" rx="8"
+                            fill="transparent"
+                            className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
+                            onClick={() => setSelectedPointId("urbe-bloque-g")}
+                          >
+                            <title>Bloque G</title>
+                          </rect>
+                          <rect
+                            x="315" y="275" width="250" height="155" rx="10"
+                            fill="transparent"
+                            className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
+                            onClick={() => setSelectedPointId("urbe-central")}
+                          >
+                            <title>Edificio Central URBE</title>
+                          </rect>
+                          <rect
+                            x="455" y="190" width="105" height="105" rx="8"
+                            fill="transparent"
+                            className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
+                            onClick={() => setSelectedPointId("urbe-biblioteca")}
+                          >
+                            <title>Biblioteca Central</title>
+                          </rect>
+                        </>
+                      ) : (
+                        /* VECTOR STYLIZED ARCHITECTURAL MAP PARA OTRAS UNIVERSIDADES */
+                        <g id="campus-vector-layout">
+                          {/* Campus Perimeter Background */}
+                          <rect x="0" y="0" width="1024" height="744" fill="#e2ece9" className="dark:fill-[#081f14]" />
+                          
+                          {/* Green Belt & Gardens */}
+                          <rect x="60" y="40" width="904" height="664" rx="32" fill="#d1e7dd" className="dark:fill-[#0c2a1b]" stroke="#52b788" strokeWidth="2" strokeDasharray="8 4" />
 
-                      {/* Bloque A */}
-                      <rect
-                        x="345" y="540" width="135" height="80" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-bloques-abc")}
-                      >
-                        <title>Bloque A</title>
-                      </rect>
+                          {/* Special Feature: Lago de Maracaibo shoreline para URU */}
+                          {activeUniversityCode === "URU" && (
+                            <g id="lago-maracaibo-shoreline">
+                              <path
+                                d="M 760 40 Q 820 200 780 400 Q 840 550 790 704 L 964 704 L 964 40 Z"
+                                fill="url(#waterGrad)"
+                              />
+                              <text x="870" y="380" fill="#ffffff" fontSize="22" fontWeight="bold" opacity="0.8" transform="rotate(90, 870, 380)">
+                                🌊 LAGO DE MARACAIBO (Vereda del Lago)
+                              </text>
+                            </g>
+                          )}
 
-                      {/* Bloque B */}
-                      <rect
-                        x="330" y="460" width="135" height="70" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-bloques-abc")}
-                      >
-                        <title>Bloque B</title>
-                      </rect>
+                          {/* Internal Avenues and Pathways */}
+                          <path
+                            d="M 120 372 L 900 372 M 512 80 L 512 660 M 300 160 L 724 580 M 300 580 L 724 160"
+                            stroke="#ffffff"
+                            strokeWidth="28"
+                            strokeLinecap="round"
+                            opacity="0.9"
+                            className="dark:opacity-20"
+                          />
+                          <path
+                            d="M 120 372 L 900 372 M 512 80 L 512 660"
+                            stroke="#cbd5e1"
+                            strokeWidth="6"
+                            strokeDasharray="14 10"
+                            opacity="0.6"
+                          />
 
-                      {/* Bloque C */}
-                      <rect
-                        x="325" y="385" width="130" height="60" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-bloques-abc")}
-                      >
-                        <title>Bloque C</title>
-                      </rect>
+                          {/* Decorative Canopy Trees */}
+                          {[
+                            [180, 140], [240, 180], [160, 520], [220, 620],
+                            [820, 160], [860, 240], [780, 620], [840, 540],
+                            [460, 160], [560, 160], [440, 600], [580, 600]
+                          ].map(([tx, ty], i) => (
+                            <g key={i} transform={`translate(${tx}, ${ty})`}>
+                              <circle cx="0" cy="0" r="18" fill="#52b788" opacity="0.75" />
+                              <circle cx="-3" cy="-3" r="12" fill="#2d7a4f" opacity="0.9" />
+                            </g>
+                          ))}
 
-                      {/* Central URBE building */}
-                      <rect
-                        x="315" y="275" width="250" height="155" rx="10"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-central-urbe")}
-                      >
-                        <title>Edificio Central URBE</title>
-                      </rect>
+                          {/* Buildings Rendered for each university */}
+                          {campusData.recyclingPoints.map((p) => (
+                            <g key={`bld-${p.id}`} className="cursor-pointer" onClick={() => setSelectedPointId(p.id)}>
+                              {/* Building Footprint Box */}
+                              <rect
+                                x={p.coords.x - 70}
+                                y={p.coords.y - 45}
+                                width="140"
+                                height="90"
+                                rx="14"
+                                fill="#ffffff"
+                                className="dark:fill-[#123824]"
+                                stroke={p.id === selectedPointId ? "#10b981" : "#94a3b8"}
+                                strokeWidth={p.id === selectedPointId ? "3.5" : "1.5"}
+                                opacity="0.95"
+                              />
+                              {/* Accent Top Strip */}
+                              <rect
+                                x={p.coords.x - 70}
+                                y={p.coords.y - 45}
+                                width="140"
+                                height="10"
+                                rx="5"
+                                fill={currentUni.color}
+                                opacity="0.9"
+                              />
+                              {/* Building Name Text */}
+                              <text
+                                x={p.coords.x}
+                                y={p.coords.y + 26}
+                                textAnchor="middle"
+                                fill="#0f2e1f"
+                                className="dark:fill-[#d8f3dc]"
+                                fontSize="11"
+                                fontWeight="800"
+                              >
+                                {p.building.length > 20 ? p.building.substring(0, 18) + "..." : p.building}
+                              </text>
+                            </g>
+                          ))}
 
-                      {/* Biblioteca */}
-                      <rect
-                        x="455" y="190" width="105" height="105" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-biblioteca")}
-                      >
-                        <title>Biblioteca Central</title>
-                      </rect>
-
-                      {/* Bloque F */}
-                      <rect
-                        x="555" y="260" width="100" height="165" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-bloque-f")}
-                      >
-                        <title>Bloque F</title>
-                      </rect>
-
-                      {/* Rectorado & Auditorio */}
-                      <rect
-                        x="500" y="430" width="170" height="140" rx="8"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-rectorado")}
-                      >
-                        <title>Rectorado y Auditorio</title>
-                      </rect>
-
-                      {/* Canchas Multiusos & Softbol */}
-                      <rect
-                        x="290" y="30" width="310" height="200" rx="10"
-                        fill="transparent"
-                        className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                        onClick={() => setSelectedPointId("punto-canchas")}
-                      >
-                        <title>Complejo Deportivo (Canchas Multiusos y Softbol)</title>
-                      </rect>
+                          {/* Campus Title Watermark */}
+                          <g transform="translate(512, 100)">
+                            <text
+                              x="0"
+                              y="0"
+                              textAnchor="middle"
+                              fill={currentUni.color}
+                              fontSize="26"
+                              fontWeight="900"
+                              letterSpacing="2"
+                              opacity="0.85"
+                            >
+                              CAMPUS {currentUni.shortName.toUpperCase()}
+                            </text>
+                            <text
+                              x="0"
+                              y="22"
+                              textAnchor="middle"
+                              fill="#5a7a68"
+                              className="dark:fill-[#8fcc9e]"
+                              fontSize="13"
+                              fontWeight="600"
+                            >
+                              {currentUni.campusName}
+                            </text>
+                          </g>
+                        </g>
+                      )}
 
                       {/* ========================================================= */}
                       {/* HIGHLIGHTED RECYCLING STATIONS ON OFFICIAL MAP */}
                       {/* ========================================================= */}
-                      {RECYCLING_POINTS.map((pt) => {
+                      {currentPoints.map((pt) => {
                         const isSelected = selectedPointId === pt.id;
                         const isMatchingFilter = filterType === "all" || pt.acceptedTypes.includes(filterType);
                         const primaryColor = filterType !== "all" ? WASTE_INFO[filterType].color : "#10b981";
@@ -453,7 +579,7 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                             key={pt.id}
                             className="cursor-pointer transition-all duration-200"
                             onClick={() => handleSelectPoint(pt)}
-                            opacity={isMatchingFilter ? 1 : 0.3}
+                            opacity={isMatchingFilter ? 1 : 0.25}
                           >
                             {/* Animated Beacon Halo Wave */}
                             {isMatchingFilter && (
@@ -486,7 +612,7 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                               cx={pt.coords.x}
                               cy={pt.coords.y}
                               r={isSelected ? 22 : 18}
-                              fill={isSelected ? "#10b981" : "#1f5a38"}
+                              fill={isSelected ? "#10b981" : currentUni.color || "#1f5a38"}
                               filter={isSelected ? "url(#activeMarkerGlow)" : "url(#markerGlow)"}
                               stroke="#ffffff"
                               strokeWidth={isSelected ? "3.5" : "2.5"}
@@ -532,25 +658,25 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                             {isSelected && (
                               <g transform={`translate(${pt.coords.x}, ${pt.coords.y - 32})`}>
                                 <rect
-                                  x="-75"
-                                  y="-24"
-                                  width="150"
-                                  height="24"
-                                  rx="12"
+                                  x="-85"
+                                  y="-26"
+                                  width="170"
+                                  height="26"
+                                  rx="13"
                                   fill="#0f2e1f"
                                   stroke="#52b788"
                                   strokeWidth="2"
                                 />
                                 <text
                                   x="0"
-                                  y="-8"
+                                  y="-9"
                                   textAnchor="middle"
                                   fill="#ffffff"
                                   fontSize="11.5"
                                   fontWeight="800"
                                   pointerEvents="none"
                                 >
-                                  {pt.name}
+                                  {pt.name.length > 22 ? pt.name.substring(0, 20) + "..." : pt.name}
                                 </text>
                               </g>
                             )}
@@ -565,15 +691,17 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                 <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e]">
                   <div className="flex items-center gap-1.5">
                     <span className="w-3.5 h-3.5 rounded-full bg-[#10b981] border border-white inline-block shrink-0 shadow-xs" />
-                    <span className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Punto de Reciclaje (Toca para ver detalles)</span>
+                    <span className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+                      Punto ecológico en {currentUni.shortName} (Toca para inspeccionar)
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-md bg-[#b8b2a5] border border-[#8c8577] inline-block shrink-0" />
-                    <span>Edificios / Bloques</span>
+                    <span className="w-3 h-3 rounded-md bg-[#52b788] inline-block shrink-0" />
+                    <span>Zonas Verdes y Caminerías</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-md bg-[#a2cf8d] inline-block shrink-0" />
-                    <span>Cancha de Softbol</span>
+                    <span className="w-3 h-3 rounded-md bg-white border border-[#94a3b8] inline-block shrink-0" />
+                    <span>Facultades / Bloques</span>
                   </div>
                 </div>
 
@@ -588,11 +716,14 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white font-extrabold text-base shadow-sm shrink-0">
+                        <div 
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-base shadow-sm shrink-0"
+                          style={{ backgroundColor: currentUni.color }}
+                        >
                           #{selectedPoint.num}
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-black text-[#0f2e1f] dark:text-[#d8f3dc] text-sm sm:text-base leading-tight">
                               {selectedPoint.name}
                             </h4>
@@ -602,7 +733,7 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                           </div>
                           <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] flex items-center gap-1 mt-0.5 font-medium">
                             <MapPin className="w-3.5 h-3.5 text-[#2d7a4f] dark:text-[#52b788] shrink-0" />
-                            <span>{selectedPoint.zone}</span>
+                            <span>{selectedPoint.zone} · {selectedPoint.building}</span>
                           </p>
                         </div>
                       </div>
@@ -661,7 +792,10 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2.5">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white font-extrabold text-xs shadow-xs shrink-0">
+                          <div 
+                            className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shadow-xs shrink-0"
+                            style={{ backgroundColor: currentUni.color }}
+                          >
                             #{pt.num}
                           </div>
                           <div>
@@ -669,7 +803,7 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
                               {pt.name}
                             </h4>
                             <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] flex items-center gap-1 mt-0.5 font-medium">
-                              <MapPin className="w-3 h-3 text-[#52b788]" /> {pt.zone}
+                              <MapPin className="w-3 h-3 text-[#52b788]" /> {pt.zone} · {pt.building}
                             </p>
                             <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
                               {pt.locationDesc}
@@ -702,9 +836,9 @@ export function RecyclingMapModal({ open, onClose, onSelectWasteType }: Recyclin
           </div>
 
           {/* Footer */}
-          <div className="p-3.5 sm:p-4 border-t border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
-            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] hidden sm:block">
-              Ubicaciones verificadas en el plano oficial del Campus URBE.
+          <div className="p-3 sm:p-4 border-t border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
+            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] hidden sm:block truncate">
+              {currentUni.name} · {currentUni.motto}
             </p>
             <button
               type="button"
