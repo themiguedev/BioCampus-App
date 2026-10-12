@@ -3,6 +3,7 @@ import { GlassCard } from "./GlassCard";
 import { Globe, Award, ChevronRight, X, Sparkles, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { triggerHapticSelection } from "../../lib/haptics";
+import { UrbeLogo } from "./UrbeLogo";
 
 export function GreenMetricCard() {
   const [showDetail, setShowDetail] = useState(false);
@@ -37,9 +38,7 @@ export function GreenMetricCard() {
           {/* Encabezado */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#163f28] via-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-                <Globe className="w-5 h-5 text-[#d8f3dc]" />
-              </div>
+              <UrbeLogo size={44} variant="badge" />
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#2d7a4f] dark:text-[#52b788]">
@@ -108,8 +107,8 @@ export function GreenMetricCard() {
             >
               <GlassCard className="p-5 border-[#52b788]/40 shadow-2xl bg-white/95 dark:bg-[#112a1c]/95">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-[#52b788]" />
+                  <div className="flex items-center gap-2.5">
+                    <UrbeLogo size={34} variant="badge" />
                     <div>
                       <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc] text-sm">
                         URBE en UI GreenMetric

@@ -24,6 +24,7 @@ export interface UniversityInfo {
   motto: string;
   description: string;
   coordinates: { lat: number; lng: number };
+  logoUrl?: string;
 }
 
 export const MARACAIBO_UNIVERSITIES: UniversityInfo[] = [
@@ -41,6 +42,7 @@ export const MARACAIBO_UNIVERSITIES: UniversityInfo[] = [
     motto: "Somos Comunidad Verde URBE",
     description: "Campus moderno con múltiples bloques académicos, feria central de comida, canchas y auditorio principal.",
     coordinates: { lat: 10.6974, lng: -71.6372 },
+    logoUrl: "/urbe_logo.png",
   },
   {
     code: "LUZ",
