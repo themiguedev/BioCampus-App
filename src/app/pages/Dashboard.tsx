@@ -641,7 +641,7 @@ export function Dashboard() {
         })}
       </motion.div>
 
-      {/* Gráficas de Estadísticas Personales (X: Día, Y: Cantidad) */}
+      {/* Gráficas de Estadísticas Personales y del Campus (X: Día, Y: Cantidad) */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -652,6 +652,7 @@ export function Dashboard() {
           streak={streak}
           userPoints={userPoints}
           userId={userId}
+          university={userUniversity}
         />
       </motion.div>
 

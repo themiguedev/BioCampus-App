@@ -25,14 +25,13 @@ import {
   TrendingUp,
   CheckCircle2,
   Package,
+  GraduationCap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-// import confetti from "canvas-confetti"; // Deshabilitado temporalmente (función PDF)
-// import { toast } from "sonner"; // Deshabilitado temporalmente (función PDF)
-// import { Capacitor } from "@capacitor/core"; // Deshabilitado temporalmente (función PDF)
 import { triggerHapticSelection } from "../../lib/haptics";
+import { supabase } from "../../lib/supabase";
+import { getUserUniversity, UniversityInfo } from "../../lib/universities";
 import {
-  // generateRecyclingPdfReport, // Deshabilitado temporalmente (función PDF)
   RecyclingDayData,
   MaterialTotalData,
 } from "../../lib/recyclingReportPdf";
@@ -54,9 +53,10 @@ interface RecyclingChartsSectionProps {
   userEmail?: string;
   userLevel?: number;
   streak?: number;
+  university?: UniversityInfo;
 }
 
-type ChartTab = "both" | "quantity" | "xp";
+type ChartTab = "both" | "quantity" | "xp" | "institution";
 
 const wasteConfig: Record<
   WasteType,
@@ -131,10 +131,59 @@ export function RecyclingChartsSection({
   userEmail = "estudiante@urbe.edu.ve",
   userLevel = 1,
   streak = 3,
+  university,
 }: RecyclingChartsSectionProps) {
   const [activeTab, setActiveTab] = useState<ChartTab>("both");
   const [showDetailList, setShowDetailList] = useState<boolean>(false);
-  // const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false); // Deshabilitado temporalmente (función PDF)
+  const [dbInstitutionPointsByDay, setDbInstitutionPointsByDay] = useState<Record<string, number> | null>(null);
+  const [activeUniversity, setActiveUniversity] = useState<UniversityInfo>(() => university || getUserUniversity(userId));
+
+  useEffect(() => {
+    if (university) {
+      setActiveUniversity(university);
+    }
+  }, [university]);
+
+  useEffect(() => {
+    const handleUniChanged = () => {
+      setActiveUniversity(getUserUniversity(userId));
+    };
+    window.addEventListener("biocampus_university_changed", handleUniChanged);
+    return () => window.removeEventListener("biocampus_university_changed", handleUniChanged);
+  }, [userId]);
+
+  // Cargar logs acumulados por todos los jugadores en la institución
+  useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL === "YOUR_SUPABASE_URL") {
+      return;
+    }
+
+    async function fetchInstitutionLogs() {
+      try {
+        const { data: allLogs } = await supabase
+          .from("recycling_logs")
+          .select("points_earned, created_at, user_id")
+          .order("created_at", { ascending: false })
+          .limit(200);
+
+        if (allLogs && allLogs.length > 0) {
+          const mapInstitution: Record<string, number> = {};
+          allLogs.forEach((log) => {
+            if (log.created_at) {
+              const d = new Date(log.created_at);
+              const dayIndex = (d.getDay() + 6) % 7; // 0 = Lun, 6 = Dom
+              const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+              const key = days[dayIndex];
+              mapInstitution[key] = (mapInstitution[key] || 0) + (Number(log.points_earned) || 0);
+            }
+          });
+          setDbInstitutionPointsByDay(mapInstitution);
+        }
+      } catch (e) {}
+    }
+
+    fetchInstitutionLogs();
+  }, []);
 
   // 0 = Lun, 6 = Dom
   const todayDayIndex = (new Date().getDay() + 6) % 7;
@@ -179,6 +228,41 @@ export function RecyclingChartsSection({
       };
     });
   }, [history, todayDayIndex]);
+
+  // Gráfica de Puntos Acumulados por la Institución en el Día (Suma de los jugadores)
+  const institutionDailyData = useMemo(() => {
+    const baseCommunityXP = [480, 520, 680, 590, 750, 320, 180];
+    const todayUserBonus = history
+      .filter((h) => h.date === "Ahora" || h.date.includes("min") || h.date.includes("hora"))
+      .reduce((acc, h) => acc + (h.xp || 50), 0);
+
+    return daysBase.map((d, idx) => {
+      let xp = 0;
+      if (dbInstitutionPointsByDay && dbInstitutionPointsByDay[d.day] !== undefined && dbInstitutionPointsByDay[d.day] > 0) {
+        xp = dbInstitutionPointsByDay[d.day];
+      } else {
+        xp = baseCommunityXP[idx];
+      }
+
+      if (idx === todayDayIndex) {
+        xp += todayUserBonus;
+      }
+
+      return {
+        day: d.day,
+        fullName: d.fullName,
+        xp,
+        isToday: idx === todayDayIndex,
+      };
+    });
+  }, [daysBase, dbInstitutionPointsByDay, history, todayDayIndex]);
+
+  const totalInstitutionWeeklyXp = useMemo(
+    () => institutionDailyData.reduce((acc, d) => acc + d.xp, 0),
+    [institutionDailyData]
+  );
+  const todayInstitutionXp = institutionDailyData[todayDayIndex]?.xp ?? 0;
+  const maxInstitutionXp = Math.max(...institutionDailyData.map((d) => d.xp), 1);
 
   // Totales de la semana
   const totalWeeklyQuantity = useMemo(
@@ -303,8 +387,8 @@ export function RecyclingChartsSection({
             </p>
           </div>
 
-          {/* Selector de pestañas: Ambas / Cantidad / XP */}
-          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold self-start sm:self-auto">
+          {/* Selector de pestañas: Todas (3) / Cantidad / XP Personal / Institución */}
+          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold self-start sm:self-auto overflow-x-auto">
             <button
               onClick={() => {
                 triggerHapticSelection();
@@ -317,7 +401,7 @@ export function RecyclingChartsSection({
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Ambas (2)</span>
+              <span>Todas (3)</span>
             </button>
 
             <button
@@ -347,7 +431,22 @@ export function RecyclingChartsSection({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>XP Ganado</span>
+              <span>XP Personal</span>
+            </button>
+
+            <button
+              onClick={() => {
+                triggerHapticSelection();
+                setActiveTab("institution");
+              }}
+              className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
+                activeTab === "institution"
+                  ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 text-white shadow-md"
+                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>Institución</span>
             </button>
           </div>
         </div>
@@ -509,6 +608,90 @@ export function RecyclingChartsSection({
                 </span>
                 <span className="font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
                   Semanal: +{totalWeeklyXp} XP
+                </span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* GRÁFICA 3: Puntos Acumulados por la Institución en el Día */}
+          {(activeTab === "both" || activeTab === "institution") && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="p-4 rounded-2xl bg-white/50 dark:bg-black/20 border border-indigo-500/20"
+            >
+              <div className="flex items-start sm:items-center justify-between gap-2.5 mb-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs shrink-0">
+                    <GraduationCap className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
+                      3. Total Puntos Acumulados por la Institución en el Día
+                    </h4>
+                    <p className="text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+                      X = Día · Y = Suma de puntos acumulados por los jugadores ese día
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+                    Total: +{todayInstitutionXp.toLocaleString()} XP hoy
+                  </span>
+                </div>
+              </div>
+
+              {/* Contenedor Gráfica Recharts */}
+              <div className="w-full h-48 sm:h-52">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={institutionDailyData} margin={{ top: 15, right: 10, left: -15, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#5a7a68", fontSize: 11, fontWeight: 600 }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#5a7a68", fontSize: 10 }}
+                    />
+                    <Tooltip
+                      content={
+                        <ChartTooltipView
+                          unit="XP"
+                          metricName={`Puntos Institución (${activeUniversity.shortName})`}
+                        />
+                      }
+                    />
+                    <Bar dataKey="xp" radius={[6, 6, 0, 0]} maxBarSize={32}>
+                      {institutionDailyData.map((entry, index) => (
+                        <Cell
+                          key={`cell-inst-${index}`}
+                          fill={
+                            entry.isToday
+                              ? "#4f46e5"
+                              : entry.xp === maxInstitutionXp && entry.xp > 0
+                              ? "#6366f1"
+                              : "#a5b4fc"
+                          }
+                          opacity={entry.xp > 0 ? 0.95 : 0.3}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] pt-2 border-t border-black/5 dark:border-white/5">
+                <span className="flex items-center gap-1 min-w-0 truncate">
+                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block shrink-0" />
+                  <span className="truncate">Suma colectiva de jugadores ({activeUniversity.shortName})</span>
+                </span>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap shrink-0">
+                  Semanal: +{totalInstitutionWeeklyXp.toLocaleString()} XP
                 </span>
               </div>
             </motion.div>

@@ -546,6 +546,7 @@ export function Recycling() {
           userEmail={userEmail}
           userLevel={userLevel}
           streak={streak}
+          university={userUniversity}
         />
       </motion.div>
 
