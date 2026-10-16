@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Sparkles, Crown, Heart, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally, recordLifetimeXp } from "../../lib/supabase";
+import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLocally, setEquippedPetLocally, recordLifetimeXp, getCachedProfileLocally, cacheProfileLocally } from "../../lib/supabase";
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { EcoTooltip } from "../components/EcoTooltip";
@@ -174,6 +174,13 @@ export function Shop() {
     } catch (e) {}
 
     setUserXP(newBalance);
+    localStorage.setItem("biocampus_user_points", String(newBalance));
+    if (userId) {
+      const cached = getCachedProfileLocally(userId);
+      if (cached) {
+        cacheProfileLocally({ ...cached, points: newBalance }, userId);
+      }
+    }
     setItems((prev) =>
       prev.map((i) => (i.id === item.id || i.key === item.key ? { ...i, owned: true } : i))
     );

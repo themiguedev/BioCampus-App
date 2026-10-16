@@ -6,7 +6,7 @@ import { Droplet, FileText, Wine, Apple, Sparkles, ShieldAlert, BookOpen, Chevro
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { supabase, recordLifetimeXp } from "../../lib/supabase";
+import { supabase, recordLifetimeXp, cacheProfileLocally } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
@@ -171,6 +171,7 @@ export function Recycling() {
       });
 
       let insertedLogId = Date.now().toString();
+      let updatedPoints = false;
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
         try {
           const { data: { user } } = await supabase.auth.getUser();
@@ -192,17 +193,27 @@ export function Recycling() {
 
             if (profile) {
               const newPoints = (profile.points || 0) + found.xp;
+              const newKg = Number(((profile.kg_recycled || 0) + 0.5).toFixed(2));
               recordLifetimeXp(user.id, newPoints);
               localStorage.setItem("biocampus_user_points", String(newPoints));
+              cacheProfileLocally({ ...profile, points: newPoints, kg_recycled: newKg }, user.id);
               await supabase.from("profiles").update({
                 points: newPoints,
-                kg_recycled: Number(((profile.kg_recycled || 0) + 0.5).toFixed(2)),
+                kg_recycled: newKg,
               }).eq("id", user.id);
+              updatedPoints = true;
             }
           }
         } catch (err) {
           console.error("Error al guardar reciclaje en Supabase:", err);
         }
+      }
+
+      if (!updatedPoints) {
+        const currentPts = parseInt(localStorage.getItem("biocampus_user_points") || "750", 10);
+        const newPoints = currentPts + found.xp;
+        localStorage.setItem("biocampus_user_points", String(newPoints));
+        recordLifetimeXp(null, newPoints);
       }
 
       const newCount = dailyCount + 1;

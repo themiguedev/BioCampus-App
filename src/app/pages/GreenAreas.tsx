@@ -6,7 +6,7 @@ import { Droplets, Trash2, Sparkles, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { supabase, recordLifetimeXp } from "../../lib/supabase";
+import { supabase, recordLifetimeXp, cacheProfileLocally } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
@@ -102,6 +102,7 @@ export function GreenAreas() {
       const found = actions.find((a) => a.type === chosenAction)!;
       confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ["#2d7a4f", "#52b788", "#8fcc9e", "#b7e4c7"] });
 
+      let updatedPoints = false;
       if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
         try {
           const { data: { user } } = await supabase.auth.getUser();
@@ -116,14 +117,23 @@ export function GreenAreas() {
               const newPoints = (profile.points || 0) + found.xp;
               recordLifetimeXp(user.id, newPoints);
               localStorage.setItem("biocampus_user_points", String(newPoints));
+              cacheProfileLocally({ ...profile, points: newPoints }, user.id);
               await supabase.from("profiles").update({
                 points: newPoints,
               }).eq("id", user.id);
+              updatedPoints = true;
             }
           }
         } catch (err) {
           console.error("Error al actualizar puntos de área verde en Supabase:", err);
         }
+      }
+
+      if (!updatedPoints) {
+        const currentPts = parseInt(localStorage.getItem("biocampus_user_points") || "750", 10);
+        const newPoints = currentPts + found.xp;
+        localStorage.setItem("biocampus_user_points", String(newPoints));
+        recordLifetimeXp(null, newPoints);
       }
 
       const newCount = dailyCount + 1;

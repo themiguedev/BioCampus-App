@@ -136,6 +136,8 @@ export function Dashboard() {
         let currentStreakVal = 1;
         let finalPoints = userPoints;
 
+        let profileData: any = null;
+
         if (user) {
           setUserId(user.id);
           // 1. Local cache fallback
@@ -154,6 +156,7 @@ export function Dashboard() {
           // 2. Fetch fresh profile
           const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
           if (profile) {
+            profileData = profile;
             cacheProfileLocally(profile, user.id);
             if (profile.full_name) setUserName(profile.full_name.split(" ")[0]);
             if (profile.points !== undefined) {
@@ -180,7 +183,7 @@ export function Dashboard() {
         }
 
         // Sincronizar nivel en profiles de Supabase si está desactualizado
-        if (user && profile && profile.level !== loadedLevel) {
+        if (user && profileData && profileData.level !== loadedLevel) {
           supabase.from("profiles").update({ level: loadedLevel }).eq("id", user.id).then(() => {}).catch(() => {});
         }
 

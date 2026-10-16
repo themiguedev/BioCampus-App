@@ -5,7 +5,7 @@ import { BlockRecognitionModal } from "../components/BlockRecognitionModal";
 import { motion, AnimatePresence } from "motion/react";
 import { Camera, MapPin, CheckCircle2, Clock, Sparkles, Building2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase, recordLifetimeXp } from "../../lib/supabase";
+import { supabase, recordLifetimeXp, cacheProfileLocally } from "../../lib/supabase";
 import { incrementQuestProgress } from "../../lib/quests";
 import { EcoTooltip } from "../components/EcoTooltip";
 import { getUserUniversity, getCampusMapData, UniversityInfo } from "../../lib/universities";
@@ -137,6 +137,7 @@ export function ZonesCheckIn() {
       return;
     }
 
+    let updatedPoints = false;
     if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -150,14 +151,24 @@ export function ZonesCheckIn() {
           if (profile) {
             const newPoints = (profile.points || 0) + targetZone.xpReward;
             recordLifetimeXp(user.id, newPoints);
+            localStorage.setItem("biocampus_user_points", String(newPoints));
+            cacheProfileLocally({ ...profile, points: newPoints }, user.id);
             await supabase.from("profiles").update({
               points: newPoints,
             }).eq("id", user.id);
+            updatedPoints = true;
           }
         }
       } catch (err) {
         console.error("Error al actualizar puntos de check-in en Supabase:", err);
       }
+    }
+
+    if (!updatedPoints) {
+      const current = parseInt(localStorage.getItem("biocampus_user_points") || "750", 10);
+      const newPoints = current + targetZone.xpReward;
+      localStorage.setItem("biocampus_user_points", String(newPoints));
+      recordLifetimeXp(null, newPoints);
     }
 
     setZones((prev) =>

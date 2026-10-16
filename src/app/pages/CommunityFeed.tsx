@@ -603,7 +603,8 @@ export function CommunityFeed() {
       }
     }
 
-    // Sincronizar XP con Supabase
+    // Sincronizar XP con Supabase y almacenamiento local
+    let updatedPoints = false;
     if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL !== "YOUR_SUPABASE_URL") {
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -612,13 +613,22 @@ export function CommunityFeed() {
           if (profile) {
             const newPoints = (profile.points || 0) + xpEarned;
             recordLifetimeXp(user.id, newPoints);
+            localStorage.setItem("biocampus_user_points", String(newPoints));
             await supabase.from("profiles").update({ points: newPoints }).eq("id", user.id);
             cacheProfileLocally({ ...profile, points: newPoints }, user.id);
+            updatedPoints = true;
           }
         }
       } catch (err) {
         console.error("Error al actualizar puntos de comunidad en Supabase:", err);
       }
+    }
+
+    if (!updatedPoints) {
+      const currentPts = parseInt(localStorage.getItem("biocampus_user_points") || "750", 10);
+      const newPoints = currentPts + xpEarned;
+      localStorage.setItem("biocampus_user_points", String(newPoints));
+      recordLifetimeXp(null, newPoints);
     }
 
     toast.success(`+${xpEarned} XP ganados por validar 🎉`, {

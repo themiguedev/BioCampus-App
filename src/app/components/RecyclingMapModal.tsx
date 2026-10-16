@@ -130,7 +130,21 @@ export function RecyclingMapModal({
     return p.acceptedTypes.includes(filterType);
   });
 
+  const clampPan = useCallback((x: number, y: number, currentZoom: number) => {
+    if (currentZoom <= 1.02) return { x: 0, y: 0 };
+    const container = containerRef.current;
+    const width = container ? container.clientWidth : 800;
+    const height = container ? container.clientHeight : 560;
+    const maxPanX = Math.max(0, ((currentZoom - 1) * width) / 2);
+    const maxPanY = Math.max(0, ((currentZoom - 1) * height) / 2);
+    return {
+      x: Math.max(-maxPanX, Math.min(maxPanX, x)),
+      y: Math.max(-maxPanY, Math.min(maxPanY, y)),
+    };
+  }, []);
+
   const handleSelectPoint = (point: CampusRecyclingPoint) => {
+    if (gestureRef.current.hasMoved) return;
     setSelectedPointId(point.id);
   };
 
@@ -148,6 +162,7 @@ export function RecyclingMapModal({
     if (newCampus.recyclingPoints.length > 0) {
       setSelectedPointId(newCampus.recyclingPoints[0].id);
     }
+    handleResetZoom();
     toast.success(`Mapa adaptado a ${newCampus.university.shortName}`, {
       description: newCampus.university.campusName,
     });
@@ -162,9 +177,183 @@ export function RecyclingMapModal({
 
   const isUserUniversity = getUserUniversity().code === activeUniversityCode;
 
-  const handleZoomIn = () => setZoomLevel((z) => Math.min(Number((z + 0.3).toFixed(1)), 2.2));
-  const handleZoomOut = () => setZoomLevel((z) => Math.max(Number((z - 0.3).toFixed(1)), 1));
-  const handleResetZoom = () => setZoomLevel(1);
+  const handleResetZoom = useCallback(() => {
+    setZoomLevel(1);
+    setPanPosition({ x: 0, y: 0 });
+    setIsInteracting(false);
+  }, []);
+
+  const handleZoomIn = () => {
+    setZoomLevel((z) => {
+      const next = Math.min(Number((z + 0.3).toFixed(1)), 3.5);
+      setPanPosition((p) => clampPan(p.x, p.y, next));
+      return next;
+    });
+  };
+
+  const handleZoomOut = () => {
+    setZoomLevel((z) => {
+      const next = Math.max(Number((z - 0.3).toFixed(1)), 1);
+      if (next <= 1) {
+        setPanPosition({ x: 0, y: 0 });
+      } else {
+        setPanPosition((p) => clampPan(p.x, p.y, next));
+      }
+      return next;
+    });
+  };
+
+  // Reset zoom when university or tab changes
+  useEffect(() => {
+    handleResetZoom();
+  }, [activeUniversityCode, activeTab, open, handleResetZoom]);
+
+  // Touch Handlers for Pinch-to-Zoom & Pan
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    g.hasMoved = false;
+
+    if (e.touches.length === 2) {
+      // Dos dedos: pellizco para zoom (pinch-to-zoom)
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+
+      g.isPinching = true;
+      g.isDragging = true;
+      g.startDist = dist;
+      g.startZoom = zoomLevel;
+      g.startPan = { ...panPosition };
+      g.lastTouchPos = { x: midX, y: midY };
+      setIsInteracting(true);
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0];
+      g.isPinching = false;
+      g.isDragging = zoomLevel > 1;
+      g.startTouchPos = { x: t.clientX, y: t.clientY };
+      g.lastTouchPos = { x: t.clientX, y: t.clientY };
+      g.startPan = { ...panPosition };
+      if (zoomLevel > 1) {
+        setIsInteracting(true);
+      }
+
+      // Doble toque para zoom rápido / reset
+      const now = Date.now();
+      if (now - g.lastTapTime < 320) {
+        if (zoomLevel > 1.1) {
+          handleResetZoom();
+        } else {
+          setZoomLevel(2.2);
+          setPanPosition({ x: 0, y: 0 });
+        }
+        g.lastTapTime = 0;
+      } else {
+        g.lastTapTime = now;
+      }
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+
+    if (e.touches.length === 2 && g.isPinching) {
+      if (e.cancelable) e.preventDefault();
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const currentDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+
+      if (g.startDist > 0) {
+        const factor = currentDist / g.startDist;
+        const targetZoom = Math.min(Math.max(Number((g.startZoom * factor).toFixed(2)), 1), 3.5);
+
+        const dx = midX - g.lastTouchPos.x;
+        const dy = midY - g.lastTouchPos.y;
+        g.lastTouchPos = { x: midX, y: midY };
+
+        if (Math.abs(currentDist - g.startDist) > 5 || Math.hypot(dx, dy) > 4) {
+          g.hasMoved = true;
+        }
+
+        setZoomLevel(targetZoom);
+        setPanPosition((prev) => clampPan(prev.x + dx, prev.y + dy, targetZoom));
+      }
+    } else if (e.touches.length === 1 && zoomLevel > 1) {
+      const t = e.touches[0];
+      const dx = t.clientX - g.lastTouchPos.x;
+      const dy = t.clientY - g.lastTouchPos.y;
+
+      if (Math.hypot(t.clientX - g.startTouchPos.x, t.clientY - g.startTouchPos.y) > 5) {
+        g.hasMoved = true;
+        if (e.cancelable) e.preventDefault();
+      }
+
+      g.lastTouchPos = { x: t.clientX, y: t.clientY };
+      setPanPosition((prev) => clampPan(prev.x + dx, prev.y + dy, zoomLevel));
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (e.touches.length === 0) {
+      g.isPinching = false;
+      g.isDragging = false;
+      setIsInteracting(false);
+      if (zoomLevel <= 1) {
+        setPanPosition({ x: 0, y: 0 });
+      }
+    } else if (e.touches.length === 1) {
+      g.isPinching = false;
+      const t = e.touches[0];
+      g.lastTouchPos = { x: t.clientX, y: t.clientY };
+      g.startTouchPos = { x: t.clientX, y: t.clientY };
+    }
+  };
+
+  // Soporte para arrastre con ratón en desktop/web
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomLevel <= 1) return;
+    const g = gestureRef.current;
+    g.isDragging = true;
+    g.hasMoved = false;
+    g.startTouchPos = { x: e.clientX, y: e.clientY };
+    g.lastTouchPos = { x: e.clientX, y: e.clientY };
+    setIsInteracting(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g.isDragging || zoomLevel <= 1) return;
+    const dx = e.clientX - g.lastTouchPos.x;
+    const dy = e.clientY - g.lastTouchPos.y;
+    if (Math.hypot(e.clientX - g.startTouchPos.x, e.clientY - g.startTouchPos.y) > 4) {
+      g.hasMoved = true;
+    }
+    g.lastTouchPos = { x: e.clientX, y: e.clientY };
+    setPanPosition((prev) => clampPan(prev.x + dx, prev.y + dy, zoomLevel));
+  };
+
+  const handleMouseUp = () => {
+    const g = gestureRef.current;
+    g.isDragging = false;
+    setIsInteracting(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const delta = e.deltaY < 0 ? 0.25 : -0.25;
+    setZoomLevel((prev) => {
+      const next = Math.min(Math.max(Number((prev + delta).toFixed(2)), 1), 3.5);
+      if (next <= 1) {
+        setPanPosition({ x: 0, y: 0 });
+      } else {
+        setPanPosition((p) => clampPan(p.x, p.y, next));
+      }
+      return next;
+    });
+  };
 
   return (
     <AnimatePresence>
@@ -356,52 +545,79 @@ export function RecyclingMapModal({
             
             {activeTab === "map" ? (
               <>
-                {/* Adaptive Map Container with SVG overlay */}
-                <div className="relative w-full rounded-2xl overflow-hidden border border-[#52b788]/30 bg-[#d8caa8]/30 dark:bg-[#07160e] shadow-inner select-none">
-                  
+                {/* Adaptive Map Container with SVG overlay and Touch Gestures */}
+                <div
+                  ref={containerRef}
+                  className="relative w-full rounded-2xl overflow-hidden border border-[#52b788]/30 bg-[#d8caa8]/30 dark:bg-[#07160e] shadow-inner select-none"
+                  style={{ touchAction: "none" }}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
+                  onMouseDown={handleMouseDown}
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={handleMouseUp}
+                  onMouseLeave={handleMouseUp}
+                  onWheel={handleWheel}
+                >
                   {/* Floating Map Info Tag */}
                   <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-black/80 backdrop-blur-xs border border-black/10 dark:border-white/10 text-[10px] font-bold text-[#0f2e1f] dark:text-[#d8f3dc] shadow-sm">
                     <span className="w-2 h-2 rounded-full bg-[#10b981] animate-ping" />
                     <span>PLANO DE CAMPUS · {currentUni.shortName}</span>
                   </div>
 
-                  {/* Zoom Controls */}
-                  <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 bg-white/90 dark:bg-black/80 backdrop-blur-xs p-1 rounded-xl border border-black/10 dark:border-white/10 shadow-sm">
+                  {/* Zoom Controls & Percentage Badge */}
+                  <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 bg-white/95 dark:bg-black/85 backdrop-blur-xs p-1 rounded-xl border border-black/10 dark:border-white/10 shadow-sm">
+                    <span className="text-[10px] font-black px-1.5 py-0.5 text-[#2d7a4f] dark:text-[#52b788] min-w-[36px] text-center">
+                      {Math.round(zoomLevel * 100)}%
+                    </span>
                     <button
                       type="button"
                       onClick={handleZoomIn}
+                      disabled={zoomLevel >= 3.5}
                       aria-label="Acercar mapa"
-                      className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#0f2e1f] dark:text-[#d8f3dc]"
-                      title="Acercar"
+                      className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#0f2e1f] dark:text-[#d8f3dc] disabled:opacity-40"
+                      title="Acercar (+)"
                     >
                       <ZoomIn className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={handleZoomOut}
+                      disabled={zoomLevel <= 1}
                       aria-label="Alejar mapa"
-                      className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#0f2e1f] dark:text-[#d8f3dc]"
-                      title="Alejar"
+                      className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#0f2e1f] dark:text-[#d8f3dc] disabled:opacity-40"
+                      title="Alejar (-)"
                     >
                       <ZoomOut className="w-4 h-4" />
                     </button>
-                    {zoomLevel > 1 && (
+                    {(zoomLevel > 1.05 || panPosition.x !== 0 || panPosition.y !== 0) && (
                       <button
                         type="button"
                         onClick={handleResetZoom}
                         aria-label="Restablecer zoom"
                         className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#2d7a4f] dark:text-[#52b788]"
-                        title="Restablecer vista"
+                        title="Restablecer vista original"
                       >
                         <RotateCcw className="w-4 h-4" />
                       </button>
                     )}
                   </div>
 
-                  {/* Zoomable Wrapper */}
+                  {/* Mobile Gesture Hint Bar */}
+                  <div className="absolute bottom-2 left-2 z-20 pointer-events-none flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[9px] backdrop-blur-xs">
+                    <span>🤏 Pellizca con 2 dedos o doble toque para zoom</span>
+                  </div>
+
+                  {/* Zoomable & Pannable Wrapper */}
                   <div
-                    className="overflow-hidden transition-transform duration-300 ease-out origin-center"
-                    style={{ transform: `scale(${zoomLevel})` }}
+                    className="overflow-hidden origin-center will-change-transform"
+                    style={{
+                      transform: `translate3d(${panPosition.x}px, ${panPosition.y}px, 0) scale(${zoomLevel})`,
+                      transformOrigin: "center center",
+                      transition: isInteracting ? "none" : "transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)",
+                      cursor: zoomLevel > 1 ? (isInteracting ? "grabbing" : "grab") : "default",
+                    }}
                   >
                     <svg
                       viewBox="0 0 1024 744"
@@ -449,7 +665,9 @@ export function RecyclingMapModal({
                             x="200" y="450" width="115" height="155" rx="8"
                             fill="transparent"
                             className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                            onClick={() => setSelectedPointId("urbe-bloque-g")}
+                            onClick={() => {
+                              if (!gestureRef.current.hasMoved) setSelectedPointId("urbe-bloque-g");
+                            }}
                           >
                             <title>Bloque G</title>
                           </rect>
@@ -457,7 +675,9 @@ export function RecyclingMapModal({
                             x="315" y="275" width="250" height="155" rx="10"
                             fill="transparent"
                             className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                            onClick={() => setSelectedPointId("urbe-central")}
+                            onClick={() => {
+                              if (!gestureRef.current.hasMoved) setSelectedPointId("urbe-central");
+                            }}
                           >
                             <title>Edificio Central URBE</title>
                           </rect>
@@ -465,7 +685,9 @@ export function RecyclingMapModal({
                             x="455" y="190" width="105" height="105" rx="8"
                             fill="transparent"
                             className="cursor-pointer hover:fill-[#2d7a4f]/15 transition-colors"
-                            onClick={() => setSelectedPointId("urbe-biblioteca")}
+                            onClick={() => {
+                              if (!gestureRef.current.hasMoved) setSelectedPointId("urbe-biblioteca");
+                            }}
                           >
                             <title>Biblioteca Central</title>
                           </rect>
@@ -523,7 +745,13 @@ export function RecyclingMapModal({
 
                           {/* Buildings Rendered for each university */}
                           {campusData.recyclingPoints.map((p) => (
-                            <g key={`bld-${p.id}`} className="cursor-pointer" onClick={() => setSelectedPointId(p.id)}>
+                            <g
+                              key={`bld-${p.id}`}
+                              className="cursor-pointer"
+                              onClick={() => {
+                                if (!gestureRef.current.hasMoved) setSelectedPointId(p.id);
+                              }}
+                            >
                               {/* Building Footprint Box */}
                               <rect
                                 x={p.coords.x - 70}
