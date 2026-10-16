@@ -36,26 +36,24 @@ export function GreenMetricCard() {
           <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#52b788]/15 rounded-full blur-2xl pointer-events-none" />
 
           {/* Encabezado */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5">
-              <UrbeLogo size={44} variant="badge" />
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#2d7a4f] dark:text-[#52b788]">
-                    Sostenibilidad Internacional
-                  </span>
-                  <span className="text-[10px] bg-[#52b788]/15 text-[#2d7a4f] dark:text-[#8fcc9e] px-1.5 py-0.5 rounded-full font-bold">
-                    UI GreenMetric
-                  </span>
-                </div>
-                <h4 className="text-sm font-black text-[#0f2e1f] dark:text-[#d8f3dc]">
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <UrbeLogo size={44} variant="badge" className="shrink-0" />
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#2d7a4f] dark:text-[#52b788] block truncate">
+                  Sostenibilidad Global
+                </span>
+                <h4 className="text-sm font-black text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
                   Campus URBE en el Mundo
                 </h4>
               </div>
             </div>
 
-            <div className="text-right">
-              <span className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
+            <div className="flex flex-col items-end justify-center gap-1 shrink-0">
+              <span className="text-[10px] bg-[#52b788]/15 text-[#2d7a4f] dark:text-[#8fcc9e] px-2 py-0.5 rounded-full font-bold whitespace-nowrap border border-[#52b788]/20">
+                UI GreenMetric
+              </span>
+              <span className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
                 Detalle <ChevronRight className="w-3.5 h-3.5" />
               </span>
             </div>
