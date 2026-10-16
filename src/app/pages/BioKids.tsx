@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 import { GlassCard } from "../components/GlassCard";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
-import { playSuccessSound, playEcoActionSound } from "../../lib/audio";
+import { playSuccessSound, playEcoActionSound, playWaterSplashSound } from "../../lib/audio";
 import { addLifetimeXp } from "../../lib/supabase";
+
 
 type GameMode = "menu" | "sorting" | "garden" | "lake" | "trivia" | "diploma";
 
@@ -818,7 +819,27 @@ function GameGarden({
   );
 }
 
-// ── 4. Mini-Juego: Guardianes del Lago de Maracaibo ─────────────────────────
+// ── 4. Mini-Juego: Guardianes del Lago de Maracaibo (Versión Ultra-Visual Infantil) ──
+interface LakeDebris {
+  id: number;
+  emoji: string;
+  name: string;
+  x: number;
+  y: number;
+  color: string;
+  bobDelay: number;
+}
+
+const INITIAL_LAKE_DEBRIS: LakeDebris[] = [
+  { id: 1, emoji: "🧴", name: "Botella", x: 20, y: 46, color: "from-sky-400 to-blue-500", bobDelay: 0 },
+  { id: 2, emoji: "🛍️", name: "Bolsa", x: 76, y: 42, color: "from-pink-400 to-rose-500", bobDelay: 0.6 },
+  { id: 3, emoji: "🥤", name: "Vaso", x: 48, y: 55, color: "from-amber-400 to-orange-500", bobDelay: 1.2 },
+  { id: 4, emoji: "🥫", name: "Lata", x: 80, y: 68, color: "from-red-400 to-rose-600", bobDelay: 0.3 },
+  { id: 5, emoji: "🛞", name: "Caucho", x: 22, y: 70, color: "from-slate-500 to-slate-700", bobDelay: 0.9 },
+  { id: 6, emoji: "📦", name: "Caja", x: 50, y: 76, color: "from-amber-600 to-yellow-700", bobDelay: 1.5 },
+];
+
+
 function GameLakeMaracaibo({
   onComplete,
   onBack,
@@ -826,122 +847,513 @@ function GameLakeMaracaibo({
   onComplete: (points: number) => void;
   onBack: () => void;
 }) {
-  const [debrisCount, setDebrisCount] = useState(0);
-  const [debris, setDebris] = useState([
-    { id: 1, emoji: "🧴", name: "Botella plástica", x: 12, y: 32 },
-    { id: 2, emoji: "🛍️", name: "Bolsa de plástico", x: 62, y: 52 },
-    { id: 3, emoji: "🥤", name: "Vaso desechable", x: 38, y: 22 },
-    { id: 4, emoji: "🥫", name: "Lata de refresco", x: 82, y: 68 },
-    { id: 5, emoji: "🛞", name: "Caucho viejo", x: 22, y: 65 },
-    { id: 6, emoji: "📦", name: "Empaque sucio", x: 50, y: 38 },
-  ]);
+  const [debris, setDebris] = useState<LakeDebris[]>(INITIAL_LAKE_DEBRIS);
+  const [collected, setCollected] = useState<LakeDebris[]>([]);
+  const [toninaJumping, setToninaJumping] = useState(false);
+  const [splashes, setSplashes] = useState<{ id: number; x: number; y: number; text: string }[]>([]);
+  const [toniSpeech, setToniSpeech] = useState<string>("¡Hola! Toca la basura para salvar nuestro Lago 🐬");
 
-  const cleanLakeItem = (id: number) => {
-    playEcoActionSound();
+  const cleanLakeItem = (item: LakeDebris) => {
+    // Sonido acuático y respuesta háptica
+    playWaterSplashSound();
     triggerHapticSuccess();
-    setDebris((prev) => prev.filter((d) => d.id !== id));
-    setDebrisCount((c) => {
-      const next = c + 1;
-      if (next >= 6) {
-        setTimeout(() => onComplete(4), 900);
+
+    // Tonina salta de alegría
+    setToninaJumping(true);
+    setTimeout(() => setToninaJumping(false), 900);
+
+    // Efecto visual de salpicadura de agua
+    const splashId = Date.now() + Math.random();
+    setSplashes((prev) => [
+      ...prev,
+      { id: splashId, x: item.x, y: item.y, text: `¡Salvaste ${item.name}! 💦` },
+    ]);
+    setTimeout(() => {
+      setSplashes((prev) => prev.filter((s) => s.id !== splashId));
+    }, 1200);
+
+    // Mover a recolectados
+    setDebris((prev) => prev.filter((d) => d.id !== item.id));
+    setCollected((prev) => {
+      const next = [...prev, item];
+      // Actualizar diálogo de Toni
+      if (next.length === 1) setToniSpeech("¡Qué rico! ¡El agua se pone más limpia! 🌊✨");
+      else if (next.length === 2) setToniSpeech("¡Mira cómo sonríen los pececitos! 🐠");
+      else if (next.length === 3) setToniSpeech("¡La mitad del Lago está limpia! ¡Sigue! 🌟");
+      else if (next.length === 4) setToniSpeech("¡Eres un héroe del ambiente! 💖");
+      else if (next.length === 5) setToniSpeech("¡Solo falta UN residuo! ¡Tú puedes! 🎯");
+      else if (next.length >= 6) {
+        setToniSpeech("¡EL LAGO DE MARACAIBO ESTÁ LIMPIO! 🎉🐬✨");
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.5 },
+          colors: ["#38bdf8", "#06b6d4", "#fbbf24", "#34d399", "#f472b6"],
+        });
+        setTimeout(() => onComplete(4), 2200);
       }
       return next;
     });
   };
 
+  const restartGame = () => {
+    setDebris(INITIAL_LAKE_DEBRIS);
+    setCollected([]);
+    setToniSpeech("¡Vamos a limpiar el Lago otra vez! 🐬💪");
+  };
+
+  const collectedCount = collected.length;
+  const purityPercent = Math.round((collectedCount / 6) * 100);
+
   return (
-    <div className="space-y-4">
-      {/* Sub-header navigation */}
+    <div className="space-y-3 sm:space-y-4 max-w-4xl mx-auto">
+      {/* Barra superior de navegación amigable para niños */}
       <div className="flex items-center justify-between px-1">
-        <button
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
           onClick={onBack}
-          className="text-xs sm:text-sm font-black text-sky-700 dark:text-sky-400 hover:underline flex items-center gap-1"
+          className="px-3.5 py-1.5 rounded-2xl bg-white/90 dark:bg-black/60 border-2 border-sky-400 text-sky-800 dark:text-sky-300 text-xs sm:text-sm font-black shadow-md flex items-center gap-1.5 cursor-pointer"
         >
-          ← Volver a Juegos
-        </button>
-        <span className="text-xs sm:text-sm font-black text-amber-500">
-          Residuos recogidos: {debrisCount}/6 🐬
-        </span>
+          <span>←</span>
+          <span>Volver a Juegos</span>
+        </motion.button>
+
+        {/* Resumen de rescate con estrellas */}
+        <div className="flex items-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 px-3.5 py-1.5 rounded-2xl font-black text-xs sm:text-sm shadow-md">
+          <span>🐬 Rescate:</span>
+          <span className="text-white text-sm sm:text-base font-black">
+            {collectedCount}/6
+          </span>
+          <span className="text-xs">⭐</span>
+        </div>
       </div>
 
-      <GlassCard className="p-5 sm:p-7 text-center bg-white/90 dark:bg-black/40 border-2 border-sky-400/40">
+      {/* Tarjeta y Escenario del Lago - Adaptado a la altura de la pantalla móvil (62vh) */}
+      <GlassCard className="p-3 sm:p-5 bg-white/90 dark:bg-black/40 border-3 border-sky-400/50 shadow-xl overflow-hidden">
+        {/* Cabecera del Juego */}
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm sm:text-base font-black text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
-            🌊 Rescate en el Lago de Maracaibo
-          </span>
-          <span className="text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200">
-            {debris.length} plásticos flotando
-          </span>
-        </div>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 font-semibold">
-          Toca cada residuo plástico para sacarlo del agua y salvar a las toninas y peces del Lago
-        </p>
-
-        {/* Lake View Canvas - Generous responsive height h-80 sm:h-96 md:h-[440px] */}
-        <div className="relative h-80 sm:h-96 md:h-[440px] rounded-3xl bg-gradient-to-b from-sky-300 via-blue-400 to-indigo-600 border-4 border-sky-400 p-6 overflow-hidden shadow-inner select-none">
-          {/* Bridge background landmark */}
-          <div className="absolute top-3 left-0 right-0 text-center text-xs sm:text-sm font-black text-white/70 tracking-widest uppercase">
-            🌉 Puente General Rafael Urdaneta · Maracaibo
-          </div>
-
-          {/* Swimming Lake Creatures - Big & Animated */}
-          <motion.div
-            animate={{ x: [0, 80, 0], y: [0, -14, 0] }}
-            transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
-            className="absolute top-20 left-8 text-5xl sm:text-6xl pointer-events-none filter drop-shadow-md"
-            title="Tonina del Lago (Delfín de agua dulce)"
-          >
-            🐬
-          </motion.div>
-
-          <motion.div
-            animate={{ x: [100, 0, 100], y: [0, 10, 0] }}
-            transition={{ repeat: Infinity, duration: 3.8, ease: "easeInOut" }}
-            className="absolute bottom-12 right-12 text-4xl sm:text-5xl pointer-events-none filter drop-shadow-md"
-            title="Pececito del Lago"
-          >
-            🐟
-          </motion.div>
-
-          <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
-            className="absolute top-14 right-24 text-4xl sm:text-5xl pointer-events-none filter drop-shadow-md"
-            title="Garza Blanca Zuliana"
-          >
-            🦤
-          </motion.div>
-
-          {/* Floating rubbish to be cleaned - Big touch targets with circular disc glow */}
-          {debris.map((d) => (
-            <motion.button
-              key={d.id}
-              whileHover={{ scale: 1.3 }}
-              whileTap={{ scale: 0.8 }}
-              onClick={() => cleanLakeItem(d.id)}
-              style={{ left: `${d.x}%`, top: `${d.y}%` }}
-              className="absolute text-4xl sm:text-5xl p-2.5 sm:p-3.5 bg-white/70 dark:bg-black/60 rounded-full shadow-xl border-2 border-white cursor-pointer animate-pulse z-20"
-              title={`Limpiar ${d.name}`}
-            >
-              {d.emoji}
-            </motion.button>
-          ))}
-
-          {/* Victory overlay */}
-          {debris.length === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-blue-600/80 backdrop-blur-xs text-white p-6 z-30">
-              <span className="text-6xl sm:text-7xl animate-bounce">🎉🐬✨</span>
-              <p className="font-black text-xl sm:text-2xl mt-3">¡El Lago de Maracaibo está Limpio!</p>
-              <p className="text-sm sm:text-base text-blue-100 max-w-sm text-center mt-1">
-                ¡Las toninas y garzas están felices gracias a tu ayuda!
+          <div className="flex items-center gap-2">
+            <span className="text-xl sm:text-2xl animate-bounce">🌊</span>
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-sky-900 dark:text-sky-200 leading-tight">
+                Rescate en el Lago de Maracaibo
+              </h2>
+              <p className="text-[11px] sm:text-xs text-sky-700 dark:text-sky-400 font-bold">
+                Toca los plásticos para sacarlos del agua y salvar a las toninas
               </p>
             </div>
+          </div>
+
+          {/* Medidor de pureza */}
+          <div className="text-right hidden xs:block">
+            <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Agua Limpia
+            </div>
+            <div className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
+              {purityPercent}% 💧
+            </div>
+          </div>
+        </div>
+
+        {/* Barra de progreso de Pureza del Lago */}
+        <div className="w-full h-3 sm:h-3.5 bg-slate-200 dark:bg-slate-700/80 rounded-full overflow-hidden shadow-inner p-0.5 mb-3 border border-sky-300/40">
+          <motion.div
+            className={`h-full rounded-full transition-all duration-500 ${
+              purityPercent === 100
+                ? "bg-gradient-to-r from-emerald-400 to-teal-400 shadow-md"
+                : "bg-gradient-to-r from-amber-400 via-sky-400 to-blue-500"
+            }`}
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.max(8, purityPercent)}%` }}
+          />
+        </div>
+
+        {/* ── ESCENARIO DEL LAGO DE MARACAIBO (Canvas Adaptable) ────────────────── */}
+        <div
+          className={`relative w-full h-[58vh] min-h-[460px] max-h-[620px] sm:h-[520px] rounded-3xl overflow-hidden select-none border-4 transition-colors duration-700 shadow-2xl ${
+            purityPercent === 100
+              ? "border-emerald-400 bg-gradient-to-b from-sky-200 via-cyan-300 to-blue-600"
+              : purityPercent >= 50
+              ? "border-sky-400 bg-gradient-to-b from-sky-300 via-cyan-500 to-blue-700"
+              : "border-sky-500 bg-gradient-to-b from-sky-300 via-teal-600/80 to-blue-900"
+          }`}
+        >
+          {/* 1. CIELO Y SOL ZULIANO ☀️ */}
+          <div className="absolute top-2 left-3 flex items-center gap-2 z-10 pointer-events-none">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 25, ease: "linear" }}
+              className="text-4xl sm:text-5xl filter drop-shadow-md"
+            >
+              ☀️
+            </motion.div>
+            <div className="bg-white/80 dark:bg-black/50 backdrop-blur-xs px-2.5 py-1 rounded-full border border-white/60 shadow-xs">
+              <span className="text-[10px] sm:text-xs font-black text-amber-700 dark:text-amber-300">
+                Sol Zuliano Radiante 💛
+              </span>
+            </div>
+          </div>
+
+          {/* Nubes flotantes */}
+          <motion.div
+            animate={{ x: [-100, 400] }}
+            transition={{ repeat: Infinity, duration: 28, ease: "linear" }}
+            className="absolute top-4 left-0 text-3xl opacity-75 pointer-events-none z-10"
+          >
+            ☁️
+          </motion.div>
+          <motion.div
+            animate={{ x: [400, -100] }}
+            transition={{ repeat: Infinity, duration: 34, ease: "linear" }}
+            className="absolute top-8 left-0 text-2xl opacity-60 pointer-events-none z-10"
+          >
+            ☁️
+          </motion.div>
+
+          {/* Garza Morena volando */}
+          <motion.div
+            animate={{ x: [-60, 440], y: [0, -8, 0, 6, 0] }}
+            transition={{ repeat: Infinity, duration: 18, ease: "easeInOut" }}
+            className="absolute top-12 left-0 text-3xl sm:text-4xl pointer-events-none z-10 filter drop-shadow-xs"
+            title="Garza Zuliana volando sobre el Lago"
+          >
+            🦩
+          </motion.div>
+
+          {/* 2. BOTE ECO-GUARDIÁN & CANASTA DE RECICLAJE (Top Right) */}
+          <div className="absolute top-2 right-2 z-20 bg-white/90 dark:bg-black/70 backdrop-blur-md p-2 rounded-2xl border-2 border-sky-400 shadow-lg max-w-[170px] sm:max-w-[210px]">
+            <div className="flex items-center justify-between gap-1 mb-1 text-[10px] sm:text-xs font-black text-sky-800 dark:text-sky-200">
+              <span className="flex items-center gap-1">
+                🚤 <span>Bote Limpiador</span>
+              </span>
+              <span className="text-amber-500">{collectedCount}/6</span>
+            </div>
+            {/* 6 ranuras de residuos rescatados */}
+            <div className="grid grid-cols-6 gap-1">
+              {[0, 1, 2, 3, 4, 5].map((slotIdx) => {
+                const item = collected[slotIdx];
+                return (
+                  <motion.div
+                    key={slotIdx}
+                    initial={item ? { scale: 0 } : false}
+                    animate={item ? { scale: [0, 1.25, 1] } : {}}
+                    className={`h-6 sm:h-7 rounded-lg flex items-center justify-center text-xs sm:text-sm border ${
+                      item
+                        ? "bg-emerald-100 dark:bg-emerald-950/70 border-emerald-400 shadow-xs"
+                        : "bg-slate-100/60 dark:bg-slate-800/40 border-dashed border-slate-300 dark:border-slate-600"
+                    }`}
+                  >
+                    {item ? item.emoji : "○"}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. ILUSTRACIÓN VECTORIAL DEL PUENTE GENERAL RAFAEL URDANETA 🌉 */}
+          <div className="absolute top-14 sm:top-16 left-0 right-0 z-0 pointer-events-none opacity-90">
+            {/* Silueta del Puente con Pilas dobles en V y tirantes */}
+            <svg
+              className="w-full h-16 sm:h-20 text-slate-700/50 dark:text-slate-300/40"
+              viewBox="0 0 800 120"
+              preserveAspectRatio="none"
+              fill="none"
+              stroke="currentColor"
+            >
+              {/* Tablero de la carretera */}
+              <line x1="0" y1="80" x2="800" y2="80" strokeWidth="6" stroke="#475569" />
+              <line x1="0" y1="77" x2="800" y2="77" strokeWidth="2" stroke="#94a3b8" />
+
+              {/* Pilares y Torres en 'H' invertida características de Urdaneta */}
+              {[120, 240, 360, 480, 600, 720].map((px) => (
+                <g key={px}>
+                  {/* Base de concreto en el agua */}
+                  <rect x={px - 14} y="78" width="28" height="42" fill="#64748b" stroke="#334155" strokeWidth="2" />
+                  {/* Torre vertical */}
+                  <line x1={px - 8} y1="80" x2={px - 4} y2="15" strokeWidth="4" stroke="#94a3b8" />
+                  <line x1={px + 8} y1="80" x2={px + 4} y2="15" strokeWidth="4" stroke="#94a3b8" />
+                  <line x1={px - 6} y1="35" x2={px + 6} y2="35" strokeWidth="3" stroke="#94a3b8" />
+                  {/* Tirantes de suspensión (cables) */}
+                  <line x1={px} y1="18" x2={px - 50} y2="78" strokeWidth="1.2" stroke="#cbd5e1" />
+                  <line x1={px} y1="18" x2={px - 30} y2="78" strokeWidth="1.2" stroke="#cbd5e1" />
+                  <line x1={px} y1="18" x2={px + 30} y2="78" strokeWidth="1.2" stroke="#cbd5e1" />
+                  <line x1={px} y1="18" x2={px + 50} y2="78" strokeWidth="1.2" stroke="#cbd5e1" />
+                </g>
+              ))}
+            </svg>
+
+            {/* Carrito en movimiento sobre el puente */}
+            <motion.div
+              animate={{ x: [-20, 820] }}
+              transition={{ repeat: Infinity, duration: 16, ease: "linear" }}
+              className="absolute top-11 text-xs"
+            >
+              🚗
+            </motion.div>
+
+            {/* Cartel identificador del Puente */}
+            <div className="text-center -mt-2">
+              <span className="inline-block px-3 py-0.5 rounded-full bg-white/70 dark:bg-black/60 backdrop-blur-xs text-[10px] sm:text-xs font-black text-sky-900 dark:text-sky-200 tracking-wider uppercase shadow-xs border border-white/50">
+                🌉 Puente Gral. Rafael Urdaneta · Maracaibo
+              </span>
+            </div>
+          </div>
+
+          {/* 4. OLAS DE AGUA EN MOVIMIENTO (Superficie del Lago) 🌊 */}
+          <div className="absolute top-28 sm:top-32 left-0 right-0 h-10 overflow-hidden pointer-events-none z-10">
+            <motion.div
+              animate={{ x: [-20, 20, -20] }}
+              transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+              className="w-[110%] -ml-4"
+            >
+              <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-10 fill-sky-200/50">
+                <path d="M0,0 C150,60 350,-40 500,20 C650,80 900,-20 1200,30 L1200,120 L0,120 Z" />
+              </svg>
+            </motion.div>
+          </div>
+
+          {/* Rayos de luz submarina */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/15 pointer-events-none" />
+
+          {/* Burbujitas ascendentes continuas */}
+          {[15, 35, 55, 75, 90].map((bx, i) => (
+            <motion.div
+              key={i}
+              animate={{ y: [480, -20], opacity: [0, 0.8, 0] }}
+              transition={{
+                repeat: Infinity,
+                duration: 6 + i * 1.5,
+                delay: i * 1.2,
+                ease: "easeOut",
+              }}
+              style={{ left: `${bx}%` }}
+              className="absolute bottom-0 text-base sm:text-lg pointer-events-none select-none z-10"
+            >
+              🫧
+            </motion.div>
+          ))}
+
+          {/* 5. FONDO DEL LAGO: ALGAS Y ARENA 🌿 */}
+          <div className="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-amber-700/30 via-amber-600/10 to-transparent pointer-events-none z-10 flex items-end justify-between px-4 pb-1">
+            {/* Algas marinas danzantes */}
+            <motion.div
+              animate={{ rotate: [-6, 6, -6] }}
+              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+              className="text-2xl sm:text-3xl origin-bottom"
+            >
+              🌿
+            </motion.div>
+
+            {/* Conchas y caracoles */}
+            <div className="flex items-center gap-2 text-xl opacity-80">
+              <span>🐚</span>
+              <span>⭐</span>
+            </div>
+
+            {/* Cangrejito Panchito caminando de lado */}
+            <motion.div
+              animate={{ x: [-30, 30, -30] }}
+              transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+              className="text-2xl sm:text-3xl"
+              title="Panchito el Cangrejito del Lago"
+            >
+              🦀
+            </motion.div>
+
+            <motion.div
+              animate={{ rotate: [6, -6, 6] }}
+              transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+              className="text-2xl sm:text-3xl origin-bottom"
+            >
+              🌿
+            </motion.div>
+          </div>
+
+          {/* Pececitos nadando en grupo 🐠 */}
+          <motion.div
+            animate={{ x: [-50, 420], y: [0, -10, 0, 10, 0] }}
+            transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
+            className="absolute top-44 left-0 flex items-center gap-2 pointer-events-none z-15"
+          >
+            <span className="text-2xl filter drop-shadow-sm">🐠</span>
+            <span className="text-xl filter drop-shadow-sm">🐟</span>
+            <span className="text-lg filter drop-shadow-sm">🐡</span>
+          </motion.div>
+
+          {/* 6. TONI LA TONINA DEL LAGO (Delfín Rosado/Gris de Agua Dulce) 🐬 */}
+          <motion.div
+            animate={
+              toninaJumping
+                ? { y: [-65, 0], rotate: [-25, 10, 0], scale: [1, 1.3, 1] }
+                : { x: [20, 140, 20], y: [0, -16, 0] }
+            }
+            transition={
+              toninaJumping
+                ? { duration: 0.8, ease: "easeOut" }
+                : { repeat: Infinity, duration: 5, ease: "easeInOut" }
+            }
+            className="absolute top-28 left-6 z-25 flex flex-col items-center pointer-events-none"
+          >
+            {/* Bocadillo de diálogo de Toni */}
+            <motion.div
+              key={toniSpeech}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="mb-1 px-3 py-1 bg-white/95 dark:bg-black/80 rounded-2xl border-2 border-sky-400 shadow-md text-[10px] sm:text-xs font-black text-sky-900 dark:text-sky-200 max-w-[190px] text-center"
+            >
+              {toniSpeech}
+            </motion.div>
+
+            {/* Mascota Tonina */}
+            <div className="relative">
+              <span className="text-6xl sm:text-7xl filter drop-shadow-lg select-none block transform hover:scale-110 transition-transform">
+                🐬
+              </span>
+              {toninaJumping && (
+                <span className="absolute -bottom-2 -left-2 text-2xl animate-ping">
+                  💦
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-black text-white bg-sky-900/70 px-2 py-0.5 rounded-full shadow-xs mt-0.5">
+              Toni la Tonina
+            </span>
+          </motion.div>
+
+          {/* 7. PARTICULAS DE SALPICADURA AL TOCAR UN PLÁSTICO 💦 */}
+          <AnimatePresence>
+            {splashes.map((s) => (
+              <motion.div
+                key={s.id}
+                initial={{ opacity: 1, scale: 0.5, y: 0 }}
+                animate={{ opacity: 0, scale: 1.6, y: -45 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.1 }}
+                style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                className="absolute z-35 pointer-events-none flex flex-col items-center -translate-x-1/2 -translate-y-1/2"
+              >
+                <div className="flex items-center gap-1 text-3xl">
+                  <span>💦</span>
+                  <span>✨</span>
+                  <span>🫧</span>
+                </div>
+                <span className="text-xs sm:text-sm font-black text-white bg-blue-600/90 px-2.5 py-0.5 rounded-full shadow-lg">
+                  {s.text}
+                </span>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+
+          {/* 8. RESIDUOS FLOTANTES EN EL AGUA (Objetivos Táctiles Grandes para Niños) 🧴 */}
+          {debris.map((d, idx) => (
+            <motion.div
+              key={d.id}
+              animate={{
+                y: [0, -12, 0],
+                rotate: [-6, 6, -6],
+              }}
+              transition={{
+                repeat: Infinity,
+                duration: 3 + (idx % 3) * 0.5,
+                delay: d.bobDelay,
+                ease: "easeInOut",
+              }}
+              style={{ left: `${d.x}%`, top: `${d.y}%` }}
+              className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
+            >
+
+              {/* Aro salvavidas flotante y botón de recolección */}
+              <motion.button
+                whileHover={{ scale: 1.25 }}
+                whileTap={{ scale: 0.8 }}
+                onClick={() => cleanLakeItem(d)}
+                className="relative group p-3 sm:p-4 rounded-full bg-white/95 dark:bg-slate-900/90 shadow-2xl border-4 border-amber-400 dark:border-amber-300 cursor-pointer flex flex-col items-center justify-center transition-all hover:border-emerald-400"
+                title={`Toca para rescatar ${d.name}`}
+              >
+                {/* Ondulación de agua debajo del objeto */}
+                <span className="absolute -inset-2 rounded-full border-2 border-cyan-300/60 animate-ping pointer-events-none" />
+
+                {/* Emoji gigante del residuo */}
+                <span className="text-4xl sm:text-5xl filter drop-shadow-md select-none group-hover:scale-110 transition-transform">
+                  {d.emoji}
+                </span>
+
+                {/* Etiqueta con nombre amigable para niños */}
+                <span className="absolute -bottom-5 px-2 py-0.5 rounded-full bg-amber-500 text-amber-950 text-[10px] sm:text-xs font-black shadow-md whitespace-nowrap">
+                  {d.name} 👆
+                </span>
+              </motion.button>
+            </motion.div>
+          ))}
+
+          {/* 9. PANTALLA DE VICTORIA CELEBRATORIA 🎉 */}
+          {debris.length === 0 && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 18 }}
+              className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-sky-600/90 via-blue-700/95 to-indigo-900/95 backdrop-blur-md text-white p-6 z-40 text-center"
+            >
+              {/* Animación festiva de Toni con corona y amigos */}
+              <motion.div
+                animate={{ y: [0, -15, 0], rotate: [-4, 4, -4] }}
+                transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                className="text-7xl sm:text-8xl mb-2 filter drop-shadow-2xl"
+              >
+                🐬👑✨
+              </motion.div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-amber-950 font-black text-xs uppercase tracking-wider mb-2 shadow-md">
+                ⭐ ¡MISIÓN CUMPLIDA CON ÉXITO! ⭐
+              </div>
+
+              <h3 className="font-black text-2xl sm:text-3xl text-white drop-shadow-md">
+                ¡El Lago de Maracaibo está Limpio!
+              </h3>
+              <p className="text-xs sm:text-sm text-sky-100 max-w-md mt-1.5 font-bold leading-relaxed">
+                ¡Eres un verdadero Guardián Ecológico! Las toninas, garzas y peces pueden nadar libres y felices gracias a tu ayuda.
+              </p>
+
+              {/* Animalitos agradecidos */}
+              <div className="flex items-center gap-3 text-3xl my-3">
+                <span className="animate-bounce">🐬</span>
+                <span className="animate-bounce delay-100">🦩</span>
+                <span className="animate-bounce delay-200">🐠</span>
+                <span className="animate-bounce delay-300">🦀</span>
+                <span className="animate-bounce delay-400">🐢</span>
+              </div>
+
+              {/* Botones de acción infantiles */}
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 mt-2 w-full max-w-xs">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={restartGame}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>¡Jugar Otra Vez!</span>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => onComplete(4)}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4 text-amber-300" />
+                  <span>Reclamar Estrellas (+4 ⭐)</span>
+                </motion.button>
+              </div>
+            </motion.div>
           )}
         </div>
       </GlassCard>
     </div>
   );
 }
+
 
 // ── 5. Mini-Juego: Eco Trivia Infantil con Dibujos ─────────────────────────
 function GameTrivia({

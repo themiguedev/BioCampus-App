@@ -142,3 +142,46 @@ export function playDuelSound() {
     osc.stop(ctx.currentTime + 0.18);
   } catch (e) {}
 }
+
+export function playWaterSplashSound() {
+  if (!isSoundEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    // Water splash effect: noise + pitch drop bubble
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(580, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.16);
+
+    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.16);
+
+    // Bubbly pop
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = "triangle";
+    osc2.frequency.setValueAtTime(340, ctx.currentTime + 0.04);
+    osc2.frequency.exponentialRampToValueAtTime(920, ctx.currentTime + 0.22);
+    gain2.gain.setValueAtTime(0.2, ctx.currentTime + 0.04);
+    gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.22);
+
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+
+    osc2.start(ctx.currentTime + 0.04);
+    osc2.stop(ctx.currentTime + 0.22);
+  } catch (e) {
+    console.warn("Water splash audio error:", e);
+  }
+}
+
