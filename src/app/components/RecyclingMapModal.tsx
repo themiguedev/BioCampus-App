@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   X, MapPin, Droplet, FileText, Wine, Apple, CheckCircle2, 
@@ -53,6 +53,31 @@ export function RecyclingMapModal({
   const [filterType, setFilterType] = useState<WasteType | "all">("all");
   const [activeTab, setActiveTab] = useState<"map" | "list">("map");
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [panPosition, setPanPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isInteracting, setIsInteracting] = useState<boolean>(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const gestureRef = useRef<{
+    isPinching: boolean;
+    isDragging: boolean;
+    startDist: number;
+    startZoom: number;
+    startPan: { x: number; y: number };
+    startTouchPos: { x: number; y: number };
+    lastTouchPos: { x: number; y: number };
+    hasMoved: boolean;
+    lastTapTime: number;
+  }>({
+    isPinching: false,
+    isDragging: false,
+    startDist: 0,
+    startZoom: 1,
+    startPan: { x: 0, y: 0 },
+    startTouchPos: { x: 0, y: 0 },
+    lastTouchPos: { x: 0, y: 0 },
+    hasMoved: false,
+    lastTapTime: 0,
+  });
 
   // Escuchar cambios de universidad en otras partes de la app
   useEffect(() => {

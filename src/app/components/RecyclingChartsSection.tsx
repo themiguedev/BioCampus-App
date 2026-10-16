@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { GlassCard } from "./GlassCard";
 // import { Button } from "./ui/button"; // Deshabilitado temporalmente (función PDF)
 import {

@@ -555,15 +555,17 @@ function GameGarden({
   const [cleanedLitter, setCleanedLitter] = useState(0);
   const [plantsState, setPlantsState] = useState([
     { id: 1, name: "Girasol Sol", stage: 1, icon: "🌱", label: "Girasol" },
-    { id: 2, name: "Arbolito Roble", stage: 1, icon: "🌿", label: "Roble" },
+    { id: 2, name: "Arbolito Roble", stage: 1, icon: "🌱", label: "Roble" },
     { id: 3, name: "Flor Orquídea", stage: 1, icon: "🌱", label: "Orquídea" },
-    { id: 4, name: "Cactus Dulce", stage: 1, icon: "🌵", label: "Cactus" },
+    { id: 4, name: "Cactus Dulce", stage: 1, icon: "🪴", label: "Cactus" },
   ]);
   const [litterList, setLitterList] = useState([
-    { id: "l1", icon: "🥫", name: "Lata", x: "12%", y: "22%" },
-    { id: "l2", icon: "🥤", name: "Vaso", x: "78%", y: "38%" },
-    { id: "l3", icon: "📦", name: "Caja", x: "32%", y: "76%" },
+    { id: "l1", icon: "🥫", name: "Lata" },
+    { id: "l2", icon: "🥤", name: "Vaso" },
+    { id: "l3", icon: "📦", name: "Caja" },
   ]);
+
+  const isCompleted = cleanedLitter >= 3 && waterCount >= 6;
 
   const waterPlant = (id: number) => {
     playEcoActionSound();
@@ -572,11 +574,11 @@ function GameGarden({
       prev.map((p) => {
         if (p.id === id) {
           const nextStage = p.stage + 1;
-          let icon = "🌸";
-          if (id === 1) icon = nextStage >= 3 ? "🌻" : "🌱";
+          let icon = p.icon;
+          if (id === 1) icon = nextStage >= 3 ? "🌻" : "🌿";
           if (id === 2) icon = nextStage >= 3 ? "🌳" : "🌿";
           if (id === 3) icon = nextStage >= 3 ? "🌺" : "🌸";
-          if (id === 4) icon = nextStage >= 3 ? "🌵" : "🪴";
+          if (id === 4) icon = nextStage >= 3 ? "🪷" : "🌵";
           return { ...p, stage: nextStage, icon };
         }
         return p;
@@ -585,7 +587,7 @@ function GameGarden({
     setWaterCount((w) => {
       const next = w + 1;
       if (next >= 6 && litterList.length === 0) {
-        setTimeout(() => onComplete(3), 1000);
+        setTimeout(() => onComplete(3), 1400);
       }
       return next;
     });
@@ -598,7 +600,7 @@ function GameGarden({
     setCleanedLitter((c) => {
       const next = c + 1;
       if (next >= 3 && waterCount >= 6) {
-        setTimeout(() => onComplete(3), 1000);
+        setTimeout(() => onComplete(3), 1400);
       }
       return next;
     });
@@ -619,69 +621,197 @@ function GameGarden({
         </span>
       </div>
 
-      <GlassCard className="p-5 sm:p-7 text-center bg-white/90 dark:bg-black/40 border-2 border-emerald-400/40">
+      <GlassCard className="p-3.5 sm:p-6 text-center bg-white/90 dark:bg-black/40 border-2 border-emerald-400/40 relative">
         <h3 className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-300">
           🌸 Jardín Mágico de BioKids
         </h3>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 mb-4 font-semibold">
-          1. Toca la basura tirada para recogerla • 2. Toca las plantitas para regarlas con agua mágica
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 mb-3 font-semibold">
+          1. Toca la basura para recogerla • 2. Toca las plantitas para regarlas
         </p>
 
-        {/* Meadow area - Generous responsive height h-80 sm:h-96 md:h-[420px] */}
-        <div className="relative h-80 sm:h-96 md:h-[420px] rounded-3xl bg-gradient-to-b from-sky-200 via-emerald-100 to-emerald-300 dark:from-sky-950 dark:via-emerald-950 dark:to-emerald-900 border-4 border-emerald-400 p-6 overflow-hidden shadow-inner flex items-center justify-around select-none">
-          {/* Decorative clouds and sun */}
-          <div className="absolute top-4 left-6 text-3xl sm:text-4xl animate-pulse">☁️</div>
-          <div className="absolute top-4 right-8 text-4xl sm:text-5xl animate-spin-slow">☀️</div>
-          <div className="absolute top-6 left-1/3 text-2xl opacity-60">🦋</div>
-          <div className="absolute bottom-2 w-full text-center text-xs sm:text-sm opacity-50 font-bold">
-            🌱 Suelo fértil y cuidado con amor 🌱
+        {/* Meadow area - Beautiful spacious garden canvas */}
+        <div className="relative rounded-3xl bg-gradient-to-b from-sky-200 via-emerald-100 to-emerald-200 dark:from-sky-950 dark:via-emerald-950 dark:to-emerald-900 border-4 border-emerald-400 p-3 sm:p-5 shadow-inner select-none space-y-3 overflow-hidden">
+          {/* Decorative sky clouds and sun */}
+          <div className="flex items-center justify-between px-1 text-2xl sm:text-3xl">
+            <div className="flex items-center gap-2">
+              <span className="animate-pulse">☁️</span>
+              <span className="opacity-80 animate-bounce text-xl">🦋</span>
+            </div>
+            <span className="animate-spin-slow">☀️</span>
           </div>
 
-          {/* Scattered Litter - Big touch targets with bouncy animations */}
-          {litterList.map((lit) => (
-            <motion.button
-              key={lit.id}
-              whileHover={{ scale: 1.3 }}
-              whileTap={{ scale: 0.8 }}
-              onClick={() => removeLitter(lit.id)}
-              style={{ left: lit.x, top: lit.y }}
-              className="absolute text-4xl sm:text-5xl p-2 sm:p-3 bg-red-400/30 dark:bg-red-900/40 rounded-full cursor-pointer animate-bounce z-20 shadow-md border-2 border-red-400"
-              title={`¡Toca para recoger ${lit.name}!`}
-            >
-              {lit.icon}
-            </motion.button>
-          ))}
-
-          {/* Plants - Big generous touch targets with clear stage text */}
-          {plantsState.map((plant) => (
-            <motion.button
-              key={plant.id}
-              whileHover={{ scale: 1.15 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => waterPlant(plant.id)}
-              className="flex flex-col items-center gap-2 cursor-pointer z-10 p-2 sm:p-3 rounded-3xl hover:bg-white/30 dark:hover:bg-white/10 transition-colors"
-            >
-              <div className="text-6xl sm:text-7xl md:text-8xl select-none filter drop-shadow-md">
-                {plant.icon}
+          {/* Litter cleanup strip / lawn cleanup */}
+          {litterList.length > 0 ? (
+            <div className="bg-amber-100/90 dark:bg-amber-950/70 border-2 border-dashed border-amber-400 dark:border-amber-600 rounded-2xl p-2.5 sm:p-3 shadow-xs">
+              <div className="flex items-center justify-between mb-1.5 px-1">
+                <span className="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  🧹 ¡Basura tirada! Tócala para recoger ({litterList.length}):
+                </span>
+                <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 animate-pulse">
+                  ¡Toca aquí! 👇
+                </span>
               </div>
-              <span className="text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-white/90 dark:bg-black/70 shadow-sm border border-emerald-300">
-                {plant.label}
+              <div className="flex items-center justify-center gap-2 sm:gap-4 py-1">
+                {litterList.map((lit) => (
+                  <motion.button
+                    key={lit.id}
+                    whileHover={{ scale: 1.15 }}
+                    whileTap={{ scale: 0.85 }}
+                    onClick={() => removeLitter(lit.id)}
+                    className="flex-1 max-w-[110px] p-2 bg-white/95 dark:bg-black/60 rounded-xl shadow-md border-2 border-red-400 dark:border-red-500 flex flex-col items-center gap-1 cursor-pointer animate-bounce"
+                    title={`¡Toca para recoger ${lit.name}!`}
+                  >
+                    <span className="text-3xl sm:text-4xl">{lit.icon}</span>
+                    <span className="text-[11px] font-black text-red-600 dark:text-red-400">
+                      {lit.name}
+                    </span>
+                    <span className="text-[9px] font-bold text-slate-500 bg-red-50 dark:bg-red-950/60 px-1.5 py-0.5 rounded-full">
+                      Recoger 👆
+                    </span>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-emerald-100/90 dark:bg-emerald-950/70 border-2 border-emerald-400 rounded-2xl p-2 sm:p-2.5 text-center shadow-xs flex items-center justify-center gap-2"
+            >
+              <span className="text-base sm:text-lg">✨</span>
+              <span className="text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-200">
+                ¡Césped 100% limpio! No hay basura. ¡Ahora haz florecer las plantitas! 🌸🌱
               </span>
-              <span className="text-[11px] sm:text-xs text-emerald-900 dark:text-emerald-200 font-extrabold px-2 py-0.5 rounded-full bg-emerald-300/40">
-                {plant.stage >= 3 ? "¡Floreció! 🌟" : "💧 Toca p/ Regar"}
-              </span>
-            </motion.button>
-          ))}
+            </motion.div>
+          )}
+
+          {/* 4 Plants in responsive 2x2 grid on mobile, 4 columns on desktop */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5 my-1">
+            {plantsState.map((plant) => (
+              <motion.div
+                key={plant.id}
+                whileHover={{ scale: 1.02 }}
+                className={`p-2.5 sm:p-3.5 rounded-2xl bg-white/90 dark:bg-black/60 border-2 transition-all shadow-md flex flex-col items-center justify-between text-center gap-1.5 ${
+                  plant.stage >= 3
+                    ? "border-amber-400 dark:border-amber-400 ring-2 ring-amber-300/40 bg-gradient-to-b from-white to-amber-50 dark:from-black/60 dark:to-amber-950/20"
+                    : "border-emerald-300 dark:border-emerald-700 hover:border-emerald-400"
+                }`}
+              >
+                {/* Plant Icon & Bounce */}
+                <motion.button
+                  whileHover={{ scale: 1.15 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => waterPlant(plant.id)}
+                  className="relative p-1 cursor-pointer"
+                  title={`Toca para regar ${plant.label}`}
+                >
+                  <div className="text-5xl sm:text-6xl md:text-7xl filter drop-shadow-md select-none">
+                    {plant.icon}
+                  </div>
+                  {plant.stage >= 3 && (
+                    <span className="absolute -top-1 -right-1 text-base sm:text-lg animate-spin-slow">
+                      ✨
+                    </span>
+                  )}
+                </motion.button>
+
+                {/* Label */}
+                <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100">
+                  {plant.label}
+                </span>
+
+                {/* Stage Dots / Progress */}
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3].map((step) => (
+                    <div
+                      key={step}
+                      className={`w-2 h-2 rounded-full transition-all ${
+                        plant.stage >= step
+                          ? "bg-emerald-500 scale-110"
+                          : "bg-slate-300 dark:bg-slate-700"
+                      }`}
+                    />
+                  ))}
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 ml-1">
+                    {plant.stage >= 3 ? "¡Listo!" : `${plant.stage}/3`}
+                  </span>
+                </div>
+
+                {/* Action Button */}
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => waterPlant(plant.id)}
+                  className={`w-full py-1.5 px-2 rounded-xl text-xs font-black shadow-xs flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                    plant.stage >= 3
+                      ? "bg-amber-400 hover:bg-amber-500 text-amber-950 ring-1 ring-amber-300"
+                      : "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white"
+                  }`}
+                >
+                  {plant.stage >= 3 ? (
+                    <>
+                      <span>🌟</span>
+                      <span>¡Floreció!</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>💧</span>
+                      <span>Regar</span>
+                    </>
+                  )}
+                </motion.button>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="text-center text-[11px] sm:text-xs font-bold text-emerald-800/80 dark:text-emerald-300/80 pt-0.5">
+            🌱 Suelo fértil cuidado con amor por BioKids 🌱
+          </div>
+
+          {/* Victory overlay when completed */}
+          {isCompleted && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="absolute inset-0 flex flex-col items-center justify-center bg-emerald-950/90 backdrop-blur-xs text-white p-6 z-30 rounded-3xl"
+            >
+              <span className="text-6xl sm:text-7xl animate-bounce">🎉🌸✨</span>
+              <p className="font-black text-xl sm:text-2xl mt-3 text-center">¡El Jardín Mágico está Florecido!</p>
+              <p className="text-xs sm:text-sm text-emerald-100 max-w-sm text-center mt-1">
+                ¡Recogiste toda la basura y cuidaste cada plantita con agua fresca!
+              </p>
+              <div className="mt-3 px-4 py-1.5 bg-amber-400 text-amber-950 font-black text-xs sm:text-sm rounded-full shadow-lg animate-pulse">
+                +3 ⭐ para tu diploma
+              </div>
+            </motion.div>
+          )}
         </div>
 
-        {/* Counters & summary */}
-        <div className="flex items-center justify-around mt-5 pt-3 border-t border-emerald-500/20 text-xs sm:text-sm font-black text-emerald-900 dark:text-emerald-200">
-          <span className="flex items-center gap-1.5">
-            💧 Riegos: <strong className="text-base text-blue-600">{waterCount}/6</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            🧹 Basuras retiradas: <strong className="text-base text-emerald-600">{cleanedLitter}/3</strong>
-          </span>
+        {/* Counters & Progress summary */}
+        <div className="mt-4 pt-3 border-t border-emerald-500/20 space-y-2">
+          <div className="flex items-center justify-between text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 px-1">
+            <span className="flex items-center gap-1.5">
+              💧 Riegos: <strong className="text-base text-blue-600 dark:text-blue-400">{waterCount}/6</strong>
+            </span>
+            <span className="flex items-center gap-1.5">
+              🧹 Basuras retiradas: <strong className="text-base text-emerald-600 dark:text-emerald-400">{cleanedLitter}/3</strong>
+            </span>
+          </div>
+
+          {/* Overall progress bar */}
+          <div className="w-full h-2.5 sm:h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden shadow-inner">
+            <motion.div
+              className="h-full bg-gradient-to-r from-blue-500 via-emerald-500 to-green-500 rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(100, ((waterCount + cleanedLitter) / 9) * 100)}%` }}
+              transition={{ duration: 0.3 }}
+            />
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center font-bold">
+            {isCompleted
+              ? "¡Misión cumplida con éxito! 🎉"
+              : `Progreso: ${Math.round(Math.min(100, ((waterCount + cleanedLitter) / 9) * 100))}% de la misión`}
+          </p>
         </div>
       </GlassCard>
     </div>
