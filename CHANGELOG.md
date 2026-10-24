@@ -8,8 +8,8 @@
 > - González Chacón, Diego Enrique  
 > - Barboza Jordán, Jesús Enrique  
 > - Contreras Guillen, Miguelangel  
-> **Versión Actual:** **v1.0.11** (Código de Compilación: `2610082257`)  
-> **Última Actualización:** 08 de Octubre de 2026 (23:05)  
+> **Versión Actual:** **v1.0.23** (Código de Compilación: `2610241437`)  
+> **Última Actualización:** 24 de Octubre de 2026 (14:44)  
 > **Repositorio de la Aplicación:** `https://github.com/themiguedev/BioCampusAppUIDesign`  
 > **Página Web y Centro de Descarga:** `https://themiguedev.github.io/biocampus-download/`  
 
@@ -45,6 +45,7 @@ La siguiente tabla resume la evolución del ciclo de vida del software, detallan
 
 | Versión | Version Code | Fecha de Lanzamiento | Commit App | Commit Web | Enfoque Principal / Novedad Destacada |
 | :---: | :---: | :---: | :---: | :---: | :--- |
+| **v1.0.23** | `2610241437` | 24/10/2026 14:44 | `PENDIENTE` | `PENDIENTE` | **Solución al error de generación PDF**: soporte nativo para funciones de color `oklch` de Tailwind v4 vía `html2canvas-pro` y guardado nativo seguro con fallback (`Directory.Cache`/`Documents`/`Data`) en Android. |
 | **v1.0.11** | `2610082257` | 08/10/2026 22:57 | `31b2f3f` | `7e3688c` | **Perfiles de autores completos**: fotos oficiales de Diego, Jesús y Miguelangel con enlaces ORCID verificados en panel Nosotros. |
 | **v1.0.10** | `2610082244` | 08/10/2026 22:44 | `cb62b7d` | `e0c7cd1` | **Manual de Usuario interactivo** (`MANUAL_DE_USUARIO.html`) en el portal web de descargas y documentación formal `.md`. |
 | **v1.0.9** | `2610082239` | 08/10/2026 22:39 | `cdf5ee0` | `9792325` | **Perfil de creadores**, registro histórico CHANGELOG y refinamientos de UI en áreas verdes, reciclaje y métricas. |

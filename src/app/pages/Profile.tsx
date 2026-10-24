@@ -129,6 +129,7 @@ export function Profile() {
 
   // Usar el XP histórico acumulado que nunca disminuye por compras en la tienda
   const lifetimeXP = getLifetimeXp(userId, userPoints);
+  const userLevel = Math.max(1, Math.floor(lifetimeXP / 100));
 
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showPetSheet, setShowPetSheet]         = useState(false);
@@ -598,7 +599,7 @@ export function Profile() {
                   </span>
                 </div>
 
-                <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Nivel {Math.max(1, Math.floor(lifetimeXP / 100))} • {lifetimeXP} XP</p>
+                <p className="text-sm text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Nivel {userLevel} • {lifetimeXP} XP</p>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -1148,11 +1149,11 @@ export function Profile() {
 
             <div className="grid grid-cols-3 gap-2 my-4 p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
               <div>
-                <p className="text-base font-extrabold text-[#52b788]">{Math.max(1, Math.floor(userPoints / 100))}</p>
+                <p className="text-base font-extrabold text-[#52b788]">{userLevel}</p>
                 <p className="text-[9px] text-[#8fcc9e] uppercase font-bold">Nivel</p>
               </div>
               <div>
-                <p className="text-base font-extrabold text-[#52b788]">{userPoints}</p>
+                <p className="text-base font-extrabold text-[#52b788]">{lifetimeXP}</p>
                 <p className="text-[9px] text-[#8fcc9e] uppercase font-bold">XP Total</p>
               </div>
               <div>
@@ -1165,7 +1166,7 @@ export function Profile() {
             <div className="bg-white p-2.5 rounded-2xl inline-block my-1 shadow-inner">
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
-                  `BioCampus-Verify:${displayName}:${userUniversity.shortName}:${userPoints}XP`
+                  `BioCampus-Verify:${displayName}:${userUniversity.shortName}:${lifetimeXP}XP:Nivel${userLevel}`
                 )}`}
                 alt="Validación QR"
                 className="w-24 h-24"
@@ -1177,10 +1178,7 @@ export function Profile() {
               onClick={() => {
                 triggerHapticSuccess();
                 navigator.clipboard.writeText(
-                  `🌱 ¡Soy ${displayName} de ${userUniversity.shortName} (${userUniversity.campusName}) en BioCampus Maracaibo! Mi cantidad reciclada es de ${Math.round(userKg)}kg en el campus y he acumulado ${userPoints}XP (Nivel ${Math.max(
-                    1,
-                    Math.floor(userPoints / 100)
-                  )}). ¡Cuidemos juntos el ambiente de nuestra universidad!`
+                  `🌱 ¡Soy ${displayName} de ${userUniversity.shortName} (${userUniversity.campusName}) en BioCampus Maracaibo! Mi cantidad reciclada es de ${Math.round(userKg)}kg en el campus y he acumulado ${lifetimeXP}XP (Nivel ${userLevel}). ¡Cuidemos juntos el ambiente de nuestra universidad!`
                 );
                 toast.success("¡Credencial copiada al portapapeles! 📋");
               }}

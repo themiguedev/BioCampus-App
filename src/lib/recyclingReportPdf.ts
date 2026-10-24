@@ -479,15 +479,39 @@ export async function generateRecyclingPdfReport(params: RecyclingReportParams):
       const dataUri = doc.output("datauristring");
       const base64Data = dataUri.includes(",") ? dataUri.split(",")[1] : dataUri;
 
-      // Guardar el archivo en el directorio Documents del dispositivo móvil
-      const writeResult = await Filesystem.writeFile({
-        path: fileName,
-        data: base64Data,
-        directory: Directory.Documents,
-        recursive: true,
-      });
+      // Guardar el archivo en el dispositivo móvil con fallback seguro de directorios
+      let fileUri: string | null = null;
+      try {
+        const cacheResult = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        fileUri = cacheResult.uri;
+      } catch (cacheErr) {
+        console.warn("Fallo guardando en Cache, probando Documents:", cacheErr);
+        try {
+          const docResult = await Filesystem.writeFile({
+            path: fileName,
+            data: base64Data,
+            directory: Directory.Documents,
+            recursive: true,
+          });
+          fileUri = docResult.uri;
+        } catch (docErr) {
+          console.warn("Fallo guardando en Documents, probando Data:", docErr);
+          const dataResult = await Filesystem.writeFile({
+            path: fileName,
+            data: base64Data,
+            directory: Directory.Data,
+            recursive: true,
+          });
+          fileUri = dataResult.uri;
+        }
+      }
 
-      console.log("PDF guardado con éxito en el teléfono:", writeResult.uri);
+      console.log("PDF guardado con éxito en el teléfono:", fileUri);
 
       // Notificación nativa en la barra superior de Android
       try {
@@ -496,7 +520,7 @@ export async function generateRecyclingPdfReport(params: RecyclingReportParams):
             {
               id: Math.floor(Math.random() * 10000) + 5000,
               title: "📄 Reporte de Reciclaje Descargado",
-              body: `${fileName} se ha guardado en tus Documentos.`,
+              body: `${fileName} se ha guardado y está listo para abrir.`,
               schedule: { at: new Date(Date.now() + 200) },
             },
           ],
@@ -506,15 +530,17 @@ export async function generateRecyclingPdfReport(params: RecyclingReportParams):
       }
 
       // Desplegar diálogo del sistema Android para abrir con lector PDF o guardar en Descargas/Drive
-      try {
-        await Share.share({
-          title: "Reporte de Reciclaje BioCampus URBE",
-          text: `Reporte oficial de reciclaje UI GreenMetric (${fileName})`,
-          url: writeResult.uri,
-          dialogTitle: "Descargar o Abrir Reporte PDF",
-        });
-      } catch (shareErr) {
-        console.log("Diálogo nativo de compartir finalizado:", shareErr);
+      if (fileUri) {
+        try {
+          await Share.share({
+            title: "Reporte de Reciclaje BioCampus URBE",
+            text: `Reporte oficial de reciclaje UI GreenMetric (${fileName})`,
+            url: fileUri,
+            dialogTitle: "Descargar o Abrir Reporte PDF",
+          });
+        } catch (shareErr) {
+          console.log("Diálogo nativo de compartir finalizado o cancelado:", shareErr);
+        }
       }
 
       return;

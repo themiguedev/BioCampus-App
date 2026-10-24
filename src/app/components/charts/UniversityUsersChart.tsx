@@ -79,61 +79,29 @@ export function UniversityUsersChart({
   return (
     <div ref={containerRef} className="p-4 sm:p-5 rounded-2xl bg-white/70 dark:bg-white/5 border border-[#52b788]/25 shadow-sm space-y-4">
       {/* Encabezado con selector de universidad (según la cuenta) y métrica */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2d7a4f] to-[#52b788] flex items-center justify-center text-white shadow-md shrink-0">
             <GraduationCap className="w-4 h-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc]">
-                Gráfico General de Usuarios por Universidad
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
+                Usuarios por Universidad
               </h4>
               {isAccountUniversity && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788] border border-[#52b788]/40">
-                  Según tu cuenta 🎓
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#52b788]/20 text-[#2d7a4f] dark:text-[#52b788] border border-[#52b788]/40 shrink-0">
+                  Tu cuenta 🎓
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-              Todos los estudiantes registrados en <strong className="text-[#0f2e1f] dark:text-[#d8f3dc]">{universityInfo.name}</strong>
+            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+              Estudiantes registrados en <strong className="text-[#0f2e1f] dark:text-[#d8f3dc]">{universityInfo.name}</strong>
             </p>
           </div>
         </div>
 
-        {/* Controles de métrica y Exportación PDF */}
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold">
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setMetric("xp");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                metric === "xp"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>XP</span>
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setMetric("kg");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                metric === "kg"
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Recycle className="w-3 h-3" />
-              <span>Kg</span>
-            </button>
-          </div>
-
+        <div className="shrink-0">
           <PdfExportButton
             targetRef={containerRef}
             title={`Reporte de Estudiantes - ${universityInfo.name}`}
@@ -149,6 +117,38 @@ export function UniversityUsersChart({
             label="PDF"
           />
         </div>
+      </div>
+
+      {/* Controles de métrica */}
+      <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setMetric("xp");
+          }}
+          className={`flex-1 py-1 px-2 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            metric === "xp"
+              ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+        >
+          <Sparkles className="w-3 h-3 shrink-0" />
+          <span>Puntos XP</span>
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setMetric("kg");
+          }}
+          className={`flex-1 py-1 px-2 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            metric === "kg"
+              ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+        >
+          <Recycle className="w-3 h-3 shrink-0" />
+          <span>Kg Reciclados</span>
+        </button>
       </div>
 
       {/* Selector Desplegable de Universidad */}

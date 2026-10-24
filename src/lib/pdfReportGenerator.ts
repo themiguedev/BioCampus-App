@@ -1,4 +1,4 @@
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
 import { Capacitor } from "@capacitor/core";
 import { Filesystem, Directory } from "@capacitor/filesystem";
@@ -79,20 +79,32 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
   });
 
   try {
-    // 1. Capturar el elemento visual usando html2canvas optimizado
+    // 1. Detectar tema oscuro/claro para preservar el contraste del módulo
+    const isDarkMode =
+      typeof document !== "undefined" &&
+      (document.documentElement.classList.contains("dark") ||
+        document.body.classList.contains("dark"));
+    const canvasBgColor = isDarkMode ? "#0f2e1f" : "#ffffff";
+
+    // 2. Capturar el elemento visual usando html2canvas-pro optimizado (soporta colores oklch de Tailwind v4)
     const canvas = await html2canvas(targetElement, {
       scale: 2, // 2x para nitidez equivalente a impresión de 300 DPI
       useCORS: true,
       allowTaint: true,
       logging: false,
-      backgroundColor: null, // Preserva los fondos y gradientes actuales
+      backgroundColor: canvasBgColor,
+      scrollX: 0,
+      scrollY: 0,
       ignoreElements: (el) => {
         // Ignora botones de descarga o elementos marcados expresamente
-        return el.getAttribute("data-pdf-ignore") === "true";
+        return (
+          el.getAttribute("data-pdf-ignore") === "true" ||
+          el.classList.contains("pdf-ignore")
+        );
       },
     });
 
-    // 2. Configurar el documento jsPDF en tamaño A4
+    // 3. Configurar el documento jsPDF en tamaño A4
     const isLandscape = orientation === "landscape";
     const pageWidth = isLandscape ? 297 : 210;
     const pageHeight = isLandscape ? 210 : 297;
@@ -193,7 +205,7 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
     // =========================================================
     // INSERCIÓN DE LA IMAGEN DEL GRÁFICO O MÓDULO CAPTURADO
     // =========================================================
-    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+    const imgData = canvas.toDataURL("image/png");
     const imgWidth = contentWidth;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
@@ -201,17 +213,16 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
 
     if (imgHeight <= availablePageHeight) {
       // El contenido cabe perfectamente en la página actual
-      doc.addImage(imgData, "JPEG", marginX, currentY, imgWidth, imgHeight);
+      doc.addImage(imgData, "PNG", marginX, currentY, imgWidth, imgHeight);
       drawInstitutionalFooter(doc, 1, 1, reportCode, pageWidth, pageHeight, marginX);
     } else {
       // Si el módulo es muy extenso (por ejemplo un dashboard completo),
       // se ajusta de forma proporcional para que entre en una sola página compacta
-      // o se divide según la altura. Para módulos de app, escalar proporcionalmente es óptimo:
       const scaledHeight = Math.min(imgHeight, availablePageHeight);
       const scaledWidth = (canvas.width * scaledHeight) / canvas.height;
       const centeredX = marginX + (contentWidth - scaledWidth) / 2;
 
-      doc.addImage(imgData, "JPEG", centeredX, currentY, scaledWidth, scaledHeight);
+      doc.addImage(imgData, "PNG", centeredX, currentY, scaledWidth, scaledHeight);
       drawInstitutionalFooter(doc, 1, 1, reportCode, pageWidth, pageHeight, marginX);
     }
 
@@ -231,20 +242,51 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
       const dataUri = doc.output("datauristring");
       const base64Data = dataUri.includes(",") ? dataUri.split(",")[1] : dataUri;
 
-      const writeResult = await Filesystem.writeFile({
-        path: finalFileName,
-        data: base64Data,
-        directory: Directory.Documents,
-        recursive: true,
-      });
+      let fileUri: string | null = null;
 
+      // 1. Intentar escribir primero en Directory.Cache (100% compatible con FileProvider y sin permisos especiales)
+      try {
+        const cacheResult = await Filesystem.writeFile({
+          path: finalFileName,
+          data: base64Data,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        fileUri = cacheResult.uri;
+      } catch (cacheErr) {
+        console.warn("Fallo guardando en Cache, probando Documents:", cacheErr);
+        try {
+          const docResult = await Filesystem.writeFile({
+            path: finalFileName,
+            data: base64Data,
+            directory: Directory.Documents,
+            recursive: true,
+          });
+          fileUri = docResult.uri;
+        } catch (docErr) {
+          console.warn("Fallo guardando en Documents, probando Data:", docErr);
+          try {
+            const dataResult = await Filesystem.writeFile({
+              path: finalFileName,
+              data: base64Data,
+              directory: Directory.Data,
+              recursive: true,
+            });
+            fileUri = dataResult.uri;
+          } catch (dataErr) {
+            console.error("No se pudo escribir en el almacenamiento nativo:", dataErr);
+          }
+        }
+      }
+
+      // Notificación local (opcional)
       try {
         await LocalNotifications.schedule({
           notifications: [
             {
               id: Math.floor(Math.random() * 10000) + 1000,
-              title: "📄 Reporte PDF Descargado",
-              body: `${finalFileName} se ha guardado en Documentos.`,
+              title: "📄 Reporte PDF Generado",
+              body: `${finalFileName} está listo para consultar o compartir.`,
               schedule: { at: new Date(Date.now() + 150) },
             },
           ],
@@ -255,18 +297,24 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
 
       toast.dismiss(toastId);
       toast.success("Reporte generado con éxito", {
-        description: `Guardado en Documentos: ${finalFileName}`,
+        description: `Archivo: ${finalFileName}`,
       });
 
-      try {
-        await Share.share({
-          title: title,
-          text: `Reporte de sostenibilidad BioCampus (${title})`,
-          url: writeResult.uri,
-          dialogTitle: "Abrir o Descargar Reporte PDF",
-        });
-      } catch (shareErr) {
-        console.log("Diálogo nativo de compartir cerrado:", shareErr);
+      // Compartir o abrir con la hoja nativa de Android
+      if (fileUri) {
+        try {
+          await Share.share({
+            title: title,
+            text: `Reporte de sostenibilidad BioCampus (${title})`,
+            url: fileUri,
+            dialogTitle: "Abrir o Guardar Reporte PDF",
+          });
+        } catch (shareErr) {
+          console.log("Diálogo nativo de compartir finalizado o cancelado:", shareErr);
+        }
+      } else {
+        // Fallback en navegador móvil si el almacenamiento nativo falló
+        doc.save(finalFileName);
       }
     } else {
       // Entorno Web Estándar (Descarga directa en navegador)
@@ -279,10 +327,13 @@ export async function exportModuleToPdf(options: GeneratePdfOptions): Promise<bo
 
     return true;
   } catch (error) {
-    console.error("Error al exportar reporte a PDF:", error);
+    const errorDetails = error instanceof Error ? error.message : String(error);
+    console.error("Error al exportar reporte a PDF:", errorDetails, error);
     toast.dismiss(toastId);
     toast.error("Ocurrió un error al generar el PDF", {
-      description: "Por favor intenta nuevamente en unos momentos.",
+      description: errorDetails.includes("oklch")
+        ? "Error de formato de color en los estilos."
+        : "Por favor intenta nuevamente en unos momentos.",
     });
     return false;
   }

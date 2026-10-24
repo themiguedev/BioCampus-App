@@ -58,73 +58,27 @@ export function AllUniversitiesChart({
   return (
     <div ref={containerRef} className="p-4 sm:p-5 rounded-2xl bg-white/70 dark:bg-white/5 border border-blue-500/25 shadow-sm space-y-4">
       {/* Encabezado con selector de métrica y Exportación PDF */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
             <Globe className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc]">
-                Gráfico de Todas las Universidades Juntas
+              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
+                Todas las Universidades
               </h4>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 shrink-0">
                 Maracaibo
               </span>
             </div>
-            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-              Comparativa de impacto ecológico entre las 8 universidades de la ciudad
+            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+              Comparativa entre las 8 universidades de la ciudad
             </p>
           </div>
         </div>
 
-        {/* Selector de Métrica y Botón PDF */}
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold overflow-x-auto max-w-full">
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setMetric("xp");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                metric === "xp"
-                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>Puntos XP</span>
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setMetric("kg");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                metric === "kg"
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Recycle className="w-3 h-3" />
-              <span>Kg Reciclaje</span>
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setMetric("students");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                metric === "students"
-                  ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Users className="w-3 h-3" />
-              <span>Alumnos</span>
-            </button>
-          </div>
-
+        <div className="shrink-0">
           <PdfExportButton
             targetRef={containerRef}
             title="Reporte Comparativo Interuniversitario - Maracaibo Sostenible"
@@ -140,6 +94,52 @@ export function AllUniversitiesChart({
             label="PDF"
           />
         </div>
+      </div>
+
+      {/* Selector de Métrica */}
+      <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setMetric("xp");
+          }}
+          className={`flex-1 py-1 px-2 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            metric === "xp"
+              ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+        >
+          <Sparkles className="w-3 h-3 shrink-0" />
+          <span>Puntos XP</span>
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setMetric("kg");
+          }}
+          className={`flex-1 py-1 px-2 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            metric === "kg"
+              ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+        >
+          <Recycle className="w-3 h-3 shrink-0" />
+          <span>Kg Reciclaje</span>
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setMetric("students");
+          }}
+          className={`flex-1 py-1 px-2 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            metric === "students"
+              ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+          }`}
+        >
+          <Users className="w-3 h-3 shrink-0" />
+          <span>Alumnos</span>
+        </button>
       </div>
 
       {/* Tarjetas de estado interuniversitario */}

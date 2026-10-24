@@ -511,20 +511,20 @@ export function Ranking() {
         </motion.div>
 
         {/* Pestañas de Navegación de Clasificación */}
-        <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold overflow-x-auto">
+        <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold overflow-x-auto no-scrollbar">
           <button
             onClick={() => {
               triggerHapticSelection();
               setRankingTab("students");
             }}
-            className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 sm:px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
               rankingTab === "students"
                 ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md font-bold"
                 : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span>👥 Estudiantes</span>
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Estudiantes</span>
           </button>
 
           <button
@@ -532,14 +532,15 @@ export function Ranking() {
               triggerHapticSelection();
               setRankingTab("university");
             }}
-            className={`flex-1 min-w-[150px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 sm:px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
               rankingTab === "university"
                 ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md font-bold"
                 : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>🏛️ Por Universidad ({accountUni.shortName})</span>
+            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate sm:hidden">Por {accountUni.shortName}</span>
+            <span className="truncate hidden sm:inline">Por Universidad ({accountUni.shortName})</span>
           </button>
 
           <button
@@ -547,14 +548,15 @@ export function Ranking() {
               triggerHapticSelection();
               setRankingTab("all_universities");
             }}
-            className={`flex-1 min-w-[150px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 sm:px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
               rankingTab === "all_universities"
                 ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md font-bold"
                 : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
             }`}
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>🌎 Todas las Universidades</span>
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate sm:hidden">Todas</span>
+            <span className="truncate hidden sm:inline">Todas las Universidades</span>
           </button>
         </div>
 

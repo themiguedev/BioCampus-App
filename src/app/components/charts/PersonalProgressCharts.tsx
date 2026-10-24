@@ -191,88 +191,29 @@ export function PersonalProgressCharts({
 
   return (
     <div ref={containerRef} className="p-4 sm:p-5 rounded-2xl bg-white/70 dark:bg-white/5 border border-emerald-500/25 shadow-sm space-y-4">
-      {/* Encabezado con selector de sub-gráficas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      {/* Encabezado */}
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-md shrink-0">
             <User className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc]">
-                Gráfico Personal (Tu Progreso Individual)
+              <h4 className="font-bold text-sm sm:text-base text-[#0f2e1f] dark:text-[#d8f3dc] truncate">
+                Gráfico Personal
               </h4>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#2d7a4f] dark:text-[#52b788] border border-emerald-500/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#2d7a4f] dark:text-[#52b788] border border-emerald-500/30 shrink-0">
                 Semanal
               </span>
             </div>
-            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e]">
-              Tus kilogramos reciclados, racha y puntos acumulados día por día
+            <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] truncate">
+              Kilogramos reciclados, racha y puntos acumulados día por día
             </p>
           </div>
         </div>
 
-        {/* Acciones y Selector de métrica personal */}
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold overflow-x-auto">
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setSubTab("all");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
-                subTab === "all"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
-              }`}
-            >
-              Todas (3)
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setSubTab("recycling");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                subTab === "recycling"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
-              }`}
-            >
-              <Recycle className="w-3 h-3" />
-              <span>Reciclaje</span>
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setSubTab("streak");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                subTab === "streak"
-                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
-              }`}
-            >
-              <Flame className="w-3 h-3" />
-              <span>Racha</span>
-            </button>
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setSubTab("points");
-              }}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                subTab === "points"
-                  ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-white shadow-sm"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>Mis Puntos</span>
-            </button>
-          </div>
-
-          {/* Botón de exportar PDF del gráfico personal */}
+        {/* Botón de exportar PDF del gráfico personal */}
+        <div className="shrink-0">
           <PdfExportButton
             targetRef={containerRef}
             title="Reporte de Progreso Personal Semanal"
@@ -288,6 +229,65 @@ export function PersonalProgressCharts({
             label="PDF"
           />
         </div>
+      </div>
+
+      {/* Selector de sub-gráficas */}
+      <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-xl gap-1 text-xs font-semibold overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setSubTab("all");
+          }}
+          className={`flex-1 py-1 px-1.5 rounded-lg transition-all whitespace-nowrap flex items-center justify-center text-center ${
+            subTab === "all"
+              ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
+          }`}
+        >
+          Todas (3)
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setSubTab("recycling");
+          }}
+          className={`flex-1 py-1 px-1.5 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            subTab === "recycling"
+              ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
+          }`}
+        >
+          <Recycle className="w-3 h-3 shrink-0" />
+          <span>Reciclaje</span>
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setSubTab("streak");
+          }}
+          className={`flex-1 py-1 px-1.5 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            subTab === "streak"
+              ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
+          }`}
+        >
+          <Flame className="w-3 h-3 shrink-0" />
+          <span>Racha</span>
+        </button>
+        <button
+          onClick={() => {
+            triggerHapticSelection();
+            setSubTab("points");
+          }}
+          className={`flex-1 py-1 px-1.5 rounded-lg transition-all whitespace-nowrap flex items-center justify-center gap-1 ${
+            subTab === "points"
+              ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-white shadow-sm font-bold"
+              : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5"
+          }`}
+        >
+          <Sparkles className="w-3 h-3 shrink-0" />
+          <span>Puntos</span>
+        </button>
       </div>
 
       {/* Mini-tarjetas interactivas de resumen */}

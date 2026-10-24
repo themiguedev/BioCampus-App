@@ -857,20 +857,21 @@ export function CommunityFeed() {
     <div ref={communityContainerRef} className="space-y-5 pb-8">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Comunidad URBE 🌍</h1>
-              <EcoTooltip
-                title="Feed Ecológico Comunitario"
-                position="bottom"
-                align="start"
-                icon="info"
-                content="Comparte tus acciones verdes en el campus (+20 XP) y valida los reportes de otros compañeros (+5 XP). ¡Juntos construimos una comunidad más limpia y sustentable!"
-              />
-            </div>
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0f2e1f] dark:text-[#d8f3dc] truncate flex items-center gap-1.5">
+              <span>Comunidad URBE</span>
+              <span>🌍</span>
+            </h1>
+            <EcoTooltip
+              title="Feed Ecológico Comunitario"
+              position="bottom"
+              align="start"
+              icon="info"
+              content="Comparte tus acciones verdes en el campus (+20 XP) y valida los reportes de otros compañeros (+5 XP). ¡Juntos construimos una comunidad más limpia y sustentable!"
+            />
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 shrink-0">
             <PdfExportButton
               targetRef={communityContainerRef}
               title="Reporte de Actividad Comunitaria"
@@ -887,17 +888,17 @@ export function CommunityFeed() {
             <button
               onClick={() => loadData(true)}
               disabled={isRefreshing}
-              className="p-2 rounded-xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 text-[#2d7a4f] dark:text-[#52b788] transition-all flex items-center gap-1.5 text-xs font-semibold shadow-sm active:scale-95 disabled:opacity-50"
+              className="p-2 rounded-xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 text-[#2d7a4f] dark:text-[#52b788] transition-all flex items-center justify-center text-xs font-semibold shadow-xs active:scale-95 disabled:opacity-50 shrink-0"
               title="Actualizar publicaciones"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Actualizar</span>
+              <span className="hidden sm:inline ml-1">Actualizar</span>
             </button>
             {totalXP > 0 && (
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                className="flex items-center gap-1 bg-gradient-to-r from-[#ffd700] to-[#f4a800] text-[#0f2e1f] px-3.5 py-1.5 rounded-full text-sm font-bold shadow-lg"
+                className="hidden sm:flex items-center gap-1 bg-gradient-to-r from-[#ffd700] to-[#f4a800] text-[#0f2e1f] px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md"
               >
                 🔥 +{totalXP} XP
               </motion.div>
