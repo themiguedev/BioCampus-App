@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/EmptyState";
@@ -10,6 +10,7 @@ import { supabase, recordLifetimeXp, cacheProfileLocally } from "../../lib/supab
 import { incrementQuestProgress } from "../../lib/quests";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 type ActionType = "water" | "clean";
 
@@ -43,6 +44,7 @@ function getTodayKey() {
 }
 
 export function GreenAreas() {
+  const greenContainerRef = useRef<HTMLDivElement>(null);
   const [selectedAction, setSelectedAction] = useState<ActionType | null>(null);
   const [userId, setUserId] = useState<string>("guest");
   const [dailyCount, setDailyCount] = useState<number>(0);
@@ -173,7 +175,7 @@ export function GreenAreas() {
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={greenContainerRef} className="space-y-6">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between">
         <div>
@@ -189,7 +191,20 @@ export function GreenAreas() {
           </div>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Cuida las zonas verdes del campus</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <PdfExportButton
+            targetRef={greenContainerRef}
+            title="Reporte de Gestión de Áreas Verdes"
+            subtitle="Registro de Riego, Limpieza y Mantenimiento Ecológico del Campus"
+            fileName="Reporte_Areas_Verdes"
+            metadata={[
+              { label: "Acciones Hoy", value: `${dailyCount}/${MAX_DAILY_GREEN}` },
+              { label: "Historial Registrado", value: `${history.length} actividades` },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
+          />
           <EcoTooltip
             title="Límite Diario de Acciones"
             position="bottom"

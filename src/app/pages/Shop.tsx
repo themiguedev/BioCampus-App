@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
@@ -9,6 +9,7 @@ import { supabase, getUnlockedItems, addUnlockedItemLocally, setEquippedTitleLoc
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 interface ShopItem {
   id: string;
@@ -64,6 +65,7 @@ const initialShopItems: ShopItem[] = [
 ];
 
 export function Shop() {
+  const shopContainerRef = useRef<HTMLDivElement>(null);
   const [userXP, setUserXP] = useState(750);
   const [activeTab, setActiveTab] = useState("pet");
   const [items, setItems] = useState<ShopItem[]>(initialShopItems);
@@ -259,21 +261,37 @@ export function Shop() {
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={shopContainerRef} className="space-y-6">
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-            Tienda 🛍️
-          </h1>
-          <EcoTooltip
-            title="Tienda de Cosméticos Ecológicos"
-            position="bottom"
-            align="start"
-            icon="info"
-            content="Canjea tus EcoPuntos por avatares de animales, mascotas animadas que te acompañan por la app y títulos de prestigio ecológico."
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+              Tienda 🛍️
+            </h1>
+            <EcoTooltip
+              title="Tienda de Cosméticos Ecológicos"
+              position="bottom"
+              align="start"
+              icon="info"
+              content="Canjea tus EcoPuntos por avatares de animales, mascotas animadas que te acompañan por la app y títulos de prestigio ecológico."
+            />
+          </div>
+
+          <PdfExportButton
+            targetRef={shopContainerRef}
+            title="Reporte de Tienda Ecológica e Inventario"
+            subtitle="Saldo de EcoPuntos y Catálogo de Cosméticos Desbloqueados"
+            fileName="Reporte_Tienda_BioCampus"
+            metadata={[
+              { label: "Saldo Disponible", value: `${userXP} EcoPuntos` },
+              { label: "Artículos Desbloqueados", value: `${items.filter((i) => i.owned).length}/${items.length}` },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
           />
         </div>
         <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">

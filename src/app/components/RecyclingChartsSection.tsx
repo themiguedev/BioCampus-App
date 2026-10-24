@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { GlassCard } from "./GlassCard";
-// import { Button } from "./ui/button"; // Deshabilitado temporalmente (función PDF)
+import { Button } from "./ui/button";
 import {
   ResponsiveContainer,
   BarChart,
@@ -18,7 +18,7 @@ import {
   Calendar,
   Layers,
   Sparkles,
-  // FileDown, // Deshabilitado temporalmente (función PDF)
+  FileDown,
   ChevronDown,
   ChevronUp,
   Award,
@@ -28,13 +28,18 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { triggerHapticSelection } from "../../lib/haptics";
+import { triggerHapticSelection, triggerHapticSuccess } from "../../lib/haptics";
 import { supabase } from "../../lib/supabase";
 import { getUserUniversity, UniversityInfo } from "../../lib/universities";
 import {
   RecyclingDayData,
   MaterialTotalData,
+  generateRecyclingPdfReport,
 } from "../../lib/recyclingReportPdf";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
+import { Capacitor } from "@capacitor/core";
+import { PdfExportButton } from "./PdfExportButton";
 
 export type WasteType = "plastic" | "paper" | "glass" | "organic";
 
@@ -133,7 +138,9 @@ export function RecyclingChartsSection({
   streak = 3,
   university,
 }: RecyclingChartsSectionProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<ChartTab>("both");
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [showDetailList, setShowDetailList] = useState<boolean>(false);
   const [dbInstitutionPointsByDay, setDbInstitutionPointsByDay] = useState<Record<string, number> | null>(null);
   const [activeUniversity, setActiveUniversity] = useState<UniversityInfo>(() => university || getUserUniversity(userId));
@@ -315,8 +322,7 @@ export function RecyclingChartsSection({
     [materialTotals]
   );
 
-  /*
-  // Generador de reporte PDF (Deshabilitado temporalmente)
+  // Generador de reporte PDF Oficial Institucional (2 páginas completas)
   const handleGenerateReport = async () => {
     triggerHapticSuccess();
     setIsGeneratingPdf(true);
@@ -362,12 +368,11 @@ export function RecyclingChartsSection({
       setIsGeneratingPdf(false);
     }
   };
-  */
 
   return (
     <div className="space-y-4">
       {/* Contenedor Principal de Gráficas */}
-      <GlassCard className="p-5 sm:p-6 overflow-hidden">
+      <GlassCard ref={containerRef} className="p-5 sm:p-6 overflow-hidden">
         {/* Cabecera de la sección */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
@@ -387,67 +392,84 @@ export function RecyclingChartsSection({
             </p>
           </div>
 
-          {/* Selector de pestañas: Todas (3) / Cantidad / XP Personal / Institución */}
-          <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold self-start sm:self-auto overflow-x-auto">
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setActiveTab("both");
-              }}
-              className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                activeTab === "both"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Todas (3)</span>
-            </button>
+          {/* Selector de pestañas y Botón PDF Rápido */}
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold overflow-x-auto">
+              <button
+                onClick={() => {
+                  triggerHapticSelection();
+                  setActiveTab("both");
+                }}
+                className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                  activeTab === "both"
+                    ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
+                    : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Todas (3)</span>
+              </button>
 
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setActiveTab("quantity");
-              }}
-              className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
-                activeTab === "quantity"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Package className="w-3.5 h-3.5" />
-              <span>Cantidad</span>
-            </button>
+              <button
+                onClick={() => {
+                  triggerHapticSelection();
+                  setActiveTab("quantity");
+                }}
+                className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
+                  activeTab === "quantity"
+                    ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
+                    : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
+              >
+                <Package className="w-3.5 h-3.5" />
+                <span>Cantidad</span>
+              </button>
 
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setActiveTab("xp");
-              }}
-              className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
-                activeTab === "xp"
-                  ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>XP Personal</span>
-            </button>
+              <button
+                onClick={() => {
+                  triggerHapticSelection();
+                  setActiveTab("xp");
+                }}
+                className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
+                  activeTab === "xp"
+                    ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md"
+                    : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>XP Personal</span>
+              </button>
 
-            <button
-              onClick={() => {
-                triggerHapticSelection();
-                setActiveTab("institution");
-              }}
-              className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
-                activeTab === "institution"
-                  ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 text-white shadow-md"
-                  : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Institución</span>
-            </button>
+              <button
+                onClick={() => {
+                  triggerHapticSelection();
+                  setActiveTab("institution");
+                }}
+                className={`px-2.5 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1 ${
+                  activeTab === "institution"
+                    ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 text-white shadow-md"
+                    : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Institución</span>
+              </button>
+            </div>
+
+            <PdfExportButton
+              targetRef={containerRef}
+              title="Reporte de Gráficas de Reciclaje"
+              subtitle="Monitoreo de Residuos y Rendimiento Ecológico"
+              fileName="Reporte_Graficas_Reciclaje"
+              metadata={[
+                { label: "Estudiante", value: userName },
+                { label: "Total Residuos", value: `${totalAllQuantity} unid.` },
+                { label: "Puntos Acumulados", value: `+${totalAllXp} XP` },
+              ]}
+              variant="button"
+              size="sm"
+              label="PDF"
+            />
           </div>
         </div>
 
@@ -731,10 +753,9 @@ export function RecyclingChartsSection({
         </div>
 
         {/* ============================================================== */}
-        {/* BOTÓN PARA GENERAR REPORTE EN PDF (DESHABILITADO TEMPORALMENTE) */}
+        {/* BOTÓN PARA GENERAR REPORTE EN PDF OFICIAL INSTITUCIONAL        */}
         {/* ============================================================== */}
-        {/* 
-        <div className="mt-6 pt-4 border-t border-black/10 dark:border-white/10">
+        <div className="mt-6 pt-4 border-t border-black/10 dark:border-white/10" data-pdf-ignore="true">
           <Button
             onClick={handleGenerateReport}
             disabled={isGeneratingPdf}
@@ -752,16 +773,15 @@ export function RecyclingChartsSection({
             ) : (
               <>
                 <FileDown className="w-5 h-5" />
-                <span>Generar Reporte en PDF 📄</span>
+                <span>Generar Certificación Oficial en PDF 📄</span>
               </>
             )}
           </Button>
 
           <p className="text-center text-[11px] text-[#5a7a68] dark:text-[#8fcc9e] mt-2">
-            Descarga un documento oficial con las gráficas diarias (X=Día, Y=Cantidad), gráficas totales y certificación UI GreenMetric.
+            Descarga un documento oficial de 2 páginas con las gráficas diarias (X=Día, Y=Cantidad), gráficas totales y certificación UI GreenMetric.
           </p>
         </div>
-        */}
       </GlassCard>
 
       {/* Historial Detallado Colapsable (para consulta individual opcional) */}

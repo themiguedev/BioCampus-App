@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { GlassCard } from "./GlassCard";
 import { Globe, Award, ChevronRight, X, Sparkles, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { triggerHapticSelection } from "../../lib/haptics";
 import { UrbeLogo } from "./UrbeLogo";
+import { PdfExportButton } from "./PdfExportButton";
 
 export function GreenMetricCard() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const [showDetail, setShowDetail] = useState(false);
 
   const pillars = [
@@ -26,6 +29,7 @@ export function GreenMetricCard() {
         transition={{ delay: 0.18 }}
       >
         <GlassCard
+          ref={cardRef}
           onClick={() => {
             triggerHapticSelection();
             setShowDetail(true);
@@ -49,10 +53,23 @@ export function GreenMetricCard() {
               </div>
             </div>
 
-            <div className="flex flex-col items-end justify-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-[10px] bg-[#52b788]/15 text-[#2d7a4f] dark:text-[#8fcc9e] px-2 py-0.5 rounded-full font-bold whitespace-nowrap border border-[#52b788]/20">
                 UI GreenMetric
               </span>
+              <PdfExportButton
+                targetRef={cardRef}
+                title="Reporte UI GreenMetric - Campus URBE"
+                subtitle="Monitoreo de Criterios Internacionales de Sostenibilidad"
+                fileName="Reporte_GreenMetric_URBE"
+                metadata={[
+                  { label: "Puesto Mundial", value: "#756" },
+                  { label: "Puntaje Total", value: "6.317 pts" },
+                  { label: "Criterio Máximo", value: "Gestión Residuos WS" },
+                ]}
+                variant="icon"
+                label="PDF"
+              />
               <span className="text-xs font-semibold text-[#2d7a4f] dark:text-[#52b788] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
                 Detalle <ChevronRight className="w-3.5 h-3.5" />
               </span>
@@ -103,7 +120,7 @@ export function GreenMetricCard() {
               exit={{ scale: 0.92, opacity: 0 }}
               className="w-full max-w-sm"
             >
-              <GlassCard className="p-5 border-[#52b788]/40 shadow-2xl bg-white/95 dark:bg-[#112a1c]/95">
+              <GlassCard ref={detailRef} className="p-5 border-[#52b788]/40 shadow-2xl bg-white/95 dark:bg-[#112a1c]/95">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2.5">
                     <UrbeLogo size={34} variant="badge" />
@@ -158,12 +175,28 @@ export function GreenMetricCard() {
                   ))}
                 </div>
 
-                <button
-                  onClick={() => setShowDetail(false)}
-                  className="w-full py-2.5 bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white rounded-xl text-xs font-bold shadow-md cursor-pointer hover:opacity-95 transition-opacity"
-                >
-                  Entendido
-                </button>
+                <div className="flex gap-2">
+                  <PdfExportButton
+                    targetRef={detailRef}
+                    title="Reporte Detallado UI GreenMetric - URBE"
+                    subtitle="Puntuación y Desglose de Criterios de Evaluación"
+                    fileName="Reporte_Detallado_GreenMetric"
+                    metadata={[
+                      { label: "Puntaje Total", value: "6.317,5 pts" },
+                      { label: "Criterios Evaluados", value: "7 Áreas" },
+                    ]}
+                    variant="button"
+                    size="md"
+                    label="Exportar PDF"
+                    className="flex-1 justify-center"
+                  />
+                  <button
+                    onClick={() => setShowDetail(false)}
+                    className="flex-1 py-2.5 bg-black/5 dark:bg-white/10 hover:bg-black/10 text-[#0f2e1f] dark:text-[#d8f3dc] rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
               </GlassCard>
             </motion.div>
           </div>

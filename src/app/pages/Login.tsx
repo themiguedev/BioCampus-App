@@ -4,7 +4,7 @@ import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { BioCampusLogo } from "../components/BioCampusLogo";
-import { Mail, Lock, User, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, GraduationCap } from "lucide-react";
+import { Mail, Lock, User, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, GraduationCap, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase } from "../../lib/supabase";
 import { MARACAIBO_UNIVERSITIES, UniversityCode, setUserUniversity, getUniversity } from "../../lib/universities";
@@ -205,7 +205,24 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f0fdf4] via-[#d8f3dc] to-[#b7e4c7] dark:from-[#081a11] dark:via-[#0f2e1f] dark:to-[#163f28] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-[#f0fdf4] via-[#d8f3dc] to-[#b7e4c7] dark:from-[#081a11] dark:via-[#0f2e1f] dark:to-[#163f28] flex items-center justify-center p-6 relative">
+      {/* Botón directo a BioKids (sin iniciar sesión) */}
+      <motion.button
+        type="button"
+        initial={{ opacity: 0, scale: 0.9, x: -10 }}
+        animate={{ opacity: 1, scale: 1, x: 0 }}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => navigate("/app/kids")}
+        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-30 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-purple-500/25 border border-white/30 backdrop-blur-md cursor-pointer hover:shadow-xl hover:shadow-purple-500/35 transition-all group"
+        title="Acceder a BioKids (Módulo para niños)"
+      >
+        <span className="text-base sm:text-lg leading-none select-none group-hover:scale-110 transition-transform">
+          👶
+        </span>
+        <span className="tracking-wide">BioKids</span>
+        <Sparkles className="w-3.5 h-3.5 text-amber-200 animate-pulse" />
+      </motion.button>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

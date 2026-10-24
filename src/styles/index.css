@@ -4,6 +4,13 @@
 
 /* BioCampus Custom Styles */
 @layer base {
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  #root {
+    height: 100%;
+  }
   body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

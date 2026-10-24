@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { BlockRecognitionModal } from "../components/BlockRecognitionModal";
@@ -9,6 +9,7 @@ import { supabase, recordLifetimeXp, cacheProfileLocally } from "../../lib/supab
 import { incrementQuestProgress } from "../../lib/quests";
 import { EcoTooltip } from "../components/EcoTooltip";
 import { getUserUniversity, getCampusMapData, UniversityInfo } from "../../lib/universities";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 interface Zone {
   id: string;
@@ -92,6 +93,7 @@ const initialZones: Zone[] = [
 ];
 
 export function ZonesCheckIn() {
+  const zonesContainerRef = useRef<HTMLDivElement>(null);
   const [userUni, setUserUni] = useState<UniversityInfo>(() => getUserUniversity(null));
   const [zones, setZones] = useState<Zone[]>(() => {
     const uni = getUserUniversity(null);
@@ -193,19 +195,36 @@ export function ZonesCheckIn() {
     : null;
 
   return (
-    <div className="space-y-5">
+    <div ref={zonesContainerRef} className="space-y-5">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
-            Zonas y Bloques 📍
-          </h1>
-          <EcoTooltip
-            title="Reconocimiento Visual de Bloques"
-            position="bottom"
-            align="start"
-            icon="info"
-            content={`Toma una foto a la fachada o letrero de cualquier bloque de ${userUni.shortName}. El modelo de visión artificial identificará el edificio y registrará tu check-in ecológico.`}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">
+              Zonas y Bloques 📍
+            </h1>
+            <EcoTooltip
+              title="Reconocimiento Visual de Bloques"
+              position="bottom"
+              align="start"
+              icon="info"
+              content={`Toma una foto a la fachada o letrero de cualquier bloque de ${userUni.shortName}. El modelo de visión artificial identificará el edificio y registrará tu check-in ecológico.`}
+            />
+          </div>
+
+          <PdfExportButton
+            targetRef={zonesContainerRef}
+            title="Reporte de Presencia y Check-in en Bloques"
+            subtitle={`Monitoreo de Espacios del Campus · ${userUni.name}`}
+            fileName="Reporte_CheckIn_Bloques"
+            metadata={[
+              { label: "Universidad", value: userUni.shortName },
+              { label: "Bloques Visitados", value: `${totalCheckIns}/${zones.length}` },
+              { label: "Puntos Disponibles", value: `+${zones.reduce((s, z) => s + z.xpReward, 0)} XP` },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
           />
         </div>
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">

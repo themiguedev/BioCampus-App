@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router";
 import { useTheme } from "next-themes";
@@ -25,6 +25,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { GlassCard } from "../components/GlassCard";
+import { PdfExportButton } from "../components/PdfExportButton";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { playSuccessSound, playEcoActionSound, playWaterSplashSound } from "../../lib/audio";
 import { addLifetimeXp } from "../../lib/supabase";
@@ -59,6 +60,7 @@ const BINS = [
 ] as const;
 
 export function BioKids() {
+  const kidsContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [mode, setMode] = useState<GameMode>("menu");
@@ -95,13 +97,18 @@ export function BioKids() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#bbf7d0] via-[#bae6fd] to-[#fed7aa] dark:from-[#062413] dark:via-[#0c2f3d] dark:to-[#1f2937] text-slate-800 dark:text-slate-100 pb-16">
+    <div ref={kidsContainerRef} className="min-h-screen bg-gradient-to-b from-[#bbf7d0] via-[#bae6fd] to-[#fed7aa] dark:from-[#062413] dark:via-[#0c2f3d] dark:to-[#1f2937] text-slate-800 dark:text-slate-100 pb-16">
       {/* Top Header Kids Friendly */}
       <div className="sticky top-0 z-30 bg-white/95 dark:bg-black/80 backdrop-blur-md border-b border-white/50 dark:border-white/10 px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shadow-sm">
         <button
           onClick={() => {
             if (mode === "menu") {
-              navigate("/app");
+              const sessionActive = localStorage.getItem("biocampus-session-active") === "true";
+              if (sessionActive) {
+                navigate("/app");
+              } else {
+                navigate("/login");
+              }
             } else {
               setMode("menu");
             }
@@ -121,8 +128,22 @@ export function BioKids() {
           </span>
         </div>
 
-        {/* Stars counter + audio + theme */}
+        {/* Stars counter + audio + theme + PDF Report */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <PdfExportButton
+            targetRef={kidsContainerRef}
+            title="Reporte de Logros BioKids"
+            subtitle="Progreso de Aprendizaje y Minijuegos Ecológicos"
+            fileName="Reporte_BioKids"
+            metadata={[
+              { label: "Pequeño Guardián", value: kidName },
+              { label: "Estrellas Ganadas", value: `⭐ ${stars}` },
+              { label: "Modo Actual", value: mode.toUpperCase() },
+            ]}
+            variant="icon"
+            label="Descargar PDF"
+          />
+
           <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-amber-400/25 border-2 border-amber-400 text-amber-800 dark:text-amber-300 font-black text-xs sm:text-base shadow-xs">
             <Star className="w-3.5 h-3.5 sm:w-5 sm:h-5 fill-amber-400 text-amber-500" />
             <span>{stars}</span>

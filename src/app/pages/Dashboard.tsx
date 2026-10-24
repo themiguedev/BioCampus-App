@@ -15,6 +15,7 @@ import { GreenMetricCard } from "../components/GreenMetricCard";
 import { PersonalStatsCharts } from "../components/PersonalStatsCharts";
 import { checkAndNotifyWeatherConditions, getCampusWeather, WeatherData } from "../../lib/weather";
 import { getUserUniversity, getUniversity, UniversityInfo } from "../../lib/universities";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 const container = {
   hidden: {},
@@ -71,6 +72,7 @@ const INITIAL_QUESTS: QuestState[] = [
 ];
 
 export function Dashboard() {
+  const dashboardRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const [userName, setUserName]   = useState("Estudiante");
@@ -293,7 +295,7 @@ export function Dashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={dashboardRef} className="space-y-6">
       {/* Greeting & Daily Streak Banner */}
       <motion.div
         initial={{ opacity: 0, y: -22 }}
@@ -316,8 +318,23 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* Daily Streak Badge 🔥 */}
-        <div className="flex items-center gap-1">
+        {/* Daily Streak Badge 🔥 & PDF Export */}
+        <div className="flex items-center gap-2">
+          <PdfExportButton
+            targetRef={dashboardRef}
+            title="Reporte General BioCampus - Resumen de Estado"
+            subtitle="Métricas, Desafíos Semanales y Monitoreo Institucional"
+            fileName="Reporte_General_Dashboard"
+            metadata={[
+              { label: "Estudiante", value: userName },
+              { label: "Nivel", value: `Nivel ${userLevel}` },
+              { label: "Puntos XP", value: `${userPoints} XP` },
+              { label: "Racha", value: `${streak} días` },
+            ]}
+            variant="icon"
+            label="Descargar Reporte General en PDF"
+          />
+
           <EcoTooltip
             title="Racha Diaria"
             position="bottom"
@@ -569,45 +586,6 @@ export function Dashboard() {
         </GlassCard>
       </motion.div>
 
-      {/* Banner Especial: Módulo Infantil BioKids */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        onClick={() => {
-          triggerHapticSelection();
-          navigate("/app/kids");
-        }}
-        className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white shadow-xl cursor-pointer relative overflow-hidden group border border-white/30"
-      >
-        <div className="absolute right-2 -bottom-2 text-6xl opacity-20 group-hover:scale-110 transition-transform select-none pointer-events-none">
-          🎮
-        </div>
-        <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-13 h-13 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-3xl shadow-inner shrink-0 animate-bounce">
-            👶
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/30 text-white">
-                Módulo para Niños ✨
-              </span>
-              <span className="text-[11px] font-bold text-amber-200 ml-auto">
-                ⭐ 4 Minijuegos
-              </span>
-            </div>
-            <h3 className="font-black text-base leading-tight">
-              BioKids: ¡Aprende Cuidando el Planeta!
-            </h3>
-            <p className="text-xs text-white/90 mt-0.5 leading-tight line-clamp-2">
-              Superclasificador 3R, Lago de Maracaibo, Jardín Mágico y Trivia
-            </p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform shrink-0" />
-        </div>
-      </motion.div>
 
       {/* Modules Grid — staggered */}
       <motion.div

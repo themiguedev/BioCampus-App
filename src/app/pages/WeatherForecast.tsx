@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { GlassCard } from "../components/GlassCard";
 import { motion } from "motion/react";
@@ -23,8 +23,10 @@ import { toast } from "sonner";
 import { getCampusWeather, sendManualWeatherNotification, WeatherData } from "../../lib/weather";
 import { triggerHapticImpact, triggerHapticSuccess } from "../../lib/haptics";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 export function WeatherForecast() {
+  const weatherContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +79,7 @@ export function WeatherForecast() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    <div ref={weatherContainerRef} className="space-y-5 pb-8">
       {/* Top Header */}
       <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -107,14 +109,30 @@ export function WeatherForecast() {
           </div>
         </div>
 
-        <button
-          onClick={() => fetchWeather(true)}
-          disabled={refreshing}
-          className="p-2.5 rounded-2xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/15 transition-colors border border-black/5 dark:border-white/10"
-          title="Actualizar datos"
-        >
-          <RefreshCw className={`w-4 h-4 text-[#2d7a4f] dark:text-[#52b788] ${refreshing ? "animate-spin" : ""}`} />
-        </button>
+        <div className="flex items-center gap-2">
+          <PdfExportButton
+            targetRef={weatherContainerRef}
+            title="Reporte Meteorológico y Bioclimático del Campus"
+            subtitle="Condiciones Atmosféricas, Sensación Térmica e Índice UV · URBE"
+            fileName="Reporte_Clima_Campus_URBE"
+            metadata={[
+              { label: "Temperatura", value: `${weather.temp}°C (Sensación ${weather.feelsLike}°C)` },
+              { label: "Índice UV", value: `${weather.uvIndex} (${weather.uvLevel})` },
+              { label: "Condición", value: weather.condition },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
+          />
+          <button
+            onClick={() => fetchWeather(true)}
+            disabled={refreshing}
+            className="p-2.5 rounded-2xl bg-white/60 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/15 transition-colors border border-black/5 dark:border-white/10"
+            title="Actualizar datos"
+          >
+            <RefreshCw className={`w-4 h-4 text-[#2d7a4f] dark:text-[#52b788] ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+        </div>
       </motion.div>
 
       {/* Main Weather Hero Card */}

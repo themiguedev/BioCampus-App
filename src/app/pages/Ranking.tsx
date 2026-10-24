@@ -1,13 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { RankRow } from "../components/RankRow";
 import { EmptyState } from "../components/EmptyState";
-import { Trophy, X, Leaf, Droplets, Sparkles, Swords } from "lucide-react";
+import { Trophy, X, Leaf, Droplets, Sparkles, Swords, Users, GraduationCap, Globe } from "lucide-react";
 import { motion } from "motion/react";
 import { supabase, getEquippedPet, getEquippedTitle, getLifetimeXp, recordAllUsersLifetimeXp } from "../../lib/supabase";
 import { DuelModal } from "../components/DuelModal";
 import { EcoTooltip } from "../components/EcoTooltip";
-import { getUniversity, getUserUniversity } from "../../lib/universities";
+import { getUniversity, getUserUniversity, UniversityCode } from "../../lib/universities";
+import { UniversityUsersChart } from "../components/charts/UniversityUsersChart";
+import { AllUniversitiesChart } from "../components/charts/AllUniversitiesChart";
+import { getUniversityStatsData, UniversityStatsDataset, UniversityUserStat } from "../../lib/universityStats";
+import { triggerHapticSelection } from "../../lib/haptics";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 interface User {
   id: string;
@@ -331,9 +336,38 @@ export function Ranking() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [duelOpponent, setDuelOpponent] = useState<User | null>(null);
 
+  // Pestañas de Clasificación: Estudiantes, Por Universidad (según la cuenta), Todas las Universidades
+  const [rankingTab, setRankingTab] = useState<"students" | "university" | "all_universities">("students");
+  const [statsData, setStatsData] = useState<UniversityStatsDataset | null>(null);
+  const [selectedUniCode, setSelectedUniCode] = useState<UniversityCode>("URBE");
+  const [accountUni, setAccountUni] = useState(getUserUniversity(null));
+
   const handleStartChallenge = (opponent: User) => {
     setSelectedUser(null);
     setDuelOpponent(opponent);
+  };
+
+  const handleSelectUniversityUser = (u: UniversityUserStat) => {
+    const found = usersList.find((ul) => ul.id === u.id);
+    if (found) {
+      setSelectedUser(found);
+    } else {
+      setSelectedUser({
+        id: u.id,
+        name: u.name,
+        avatar: u.avatar,
+        level: Math.max(1, Math.floor(u.xp / 100)),
+        xp: u.xp,
+        rank: u.rank,
+        title: "Eco Estudiante",
+        pet: "🦋",
+        petName: "Mariposa",
+        university: u.universityCode,
+        stats: { recycled: Math.floor(u.kg * 2), watered: 3, streak: 2 },
+        achievements: ["🌱"],
+        isCurrentUser: u.isCurrentUser,
+      });
+    }
   };
 
   useEffect(() => {
@@ -410,6 +444,23 @@ export function Ranking() {
       }
 
       setUsersList(realUsers);
+
+      // Cargar agregados de universidades y gráficos
+      try {
+        const meUser = realUsers.find((u) => u.isCurrentUser);
+        const stats = await getUniversityStatsData(
+          currentUserId,
+          meUser?.xp || 0,
+          meUser?.stats?.recycled ? meUser.stats.recycled / 2 : 0,
+          meUser?.name || "Tú"
+        );
+        setStatsData(stats);
+        setAccountUni(stats.accountUniversity);
+        setSelectedUniCode(stats.accountUniversity.code);
+      } catch (err) {
+        console.warn("Error cargando university stats en ranking:", err);
+      }
+
       setLoading(false);
     }
     fetchRanking();
@@ -418,66 +469,159 @@ export function Ranking() {
     return () => window.removeEventListener("biocampus_items_updated", fetchRanking);
   }, []);
 
+  const rankingContainerRef = useRef<HTMLDivElement>(null);
   const top3 = usersList.slice(0, 3);
   const rest  = usersList.slice(3);
   const me    = usersList.find((u) => u.isCurrentUser);
 
   return (
     <>
-      <div className="space-y-5 pb-12">
+      <div ref={rankingContainerRef} className="space-y-5 pb-12">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Clasificación 🏆</h1>
               <EcoTooltip
-                title="Clasificación y Duelos Eco"
+                title="Clasificación y Gráficas de Maracaibo"
                 position="bottom"
                 align="start"
                 icon="info"
-                content="Tu puesto se calcula a partir de tus puntos XP históricos acumulados. Puedes tocar a cualquier estudiante para ver su perfil completo o retarlo a un Duelo Eco de 24h para ganar +50 XP."
+                content="Descubre la clasificación individual de estudiantes, el gráfico general por universidad según tu cuenta y la comparativa de todas las universidades de Maracaibo."
               />
             </div>
+
+            <PdfExportButton
+              targetRef={rankingContainerRef}
+              title="Reporte Oficial de Clasificación y Ranking"
+              subtitle="Tabla de Posiciones y Rendimiento Ecológico Universitario"
+              fileName="Reporte_Ranking_BioCampus"
+              metadata={[
+                { label: "Pestaña", value: rankingTab.toUpperCase() },
+                { label: "Universidad", value: accountUni.shortName },
+                { label: "Estudiantes", value: `${usersList.length} usuarios` },
+              ]}
+              variant="button"
+              size="sm"
+              label="Reporte PDF"
+            />
           </div>
-          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Usuarios registrados en BioCampus URBE</p>
+          <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">
+            Clasificación ecológica individual y universitaria en Maracaibo
+          </p>
         </motion.div>
 
-        {loading ? (
-          <GlassCard className="p-8 text-center text-[#5a7a68] dark:text-[#8fcc9e]">
-            <Sparkles className="h-6 w-6 animate-spin mx-auto mb-2 text-[#52b788]" />
-            <p className="text-sm">Cargando clasificación de la comunidad...</p>
-          </GlassCard>
-        ) : usersList.length === 0 ? (
-          <EmptyState
-            emoji="🌱"
-            title="Sin usuarios registrados aún"
-            body="No hay usuarios en la base de datos. ¡Sé el primero en registrarte y acumular XP!"
-          />
-        ) : (
-          <>
-            {/* Podium for available top users */}
-            {top3.length > 0 && (
-              <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.05 }}>
-                <GlassCard className="p-5 pb-0 bg-gradient-to-br from-[#ffd700]/8 to-[#2d7a4f]/8 overflow-hidden">
-                  <p className="text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e] text-center mb-4">
-                    🏫 Top BioCampus URBE · Toca para ver perfil
-                  </p>
-                  <div className="flex items-end justify-center gap-2 sm:gap-3">
-                    {PODIUM_ORDER.map((idx) => (
-                      <div key={top3[idx]?.id || idx} className="flex-1 max-w-[102px]">
-                        {top3[idx] ? (
-                          <PodiumCard user={top3[idx]} onSelect={setSelectedUser} />
-                        ) : (
-                          <div className="h-12" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </GlassCard>
-              </motion.div>
-            )}
+        {/* Pestañas de Navegación de Clasificación */}
+        <div className="flex bg-black/5 dark:bg-white/10 p-1 rounded-2xl gap-1 text-xs font-semibold overflow-x-auto">
+          <button
+            onClick={() => {
+              triggerHapticSelection();
+              setRankingTab("students");
+            }}
+            className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+              rankingTab === "students"
+                ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow-md font-bold"
+                : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>👥 Estudiantes</span>
+          </button>
 
-            {/* Rest list if 4+ users exist */}
-            {rest.length > 0 && (
+          <button
+            onClick={() => {
+              triggerHapticSelection();
+              setRankingTab("university");
+            }}
+            className={`flex-1 min-w-[150px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+              rankingTab === "university"
+                ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md font-bold"
+                : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>🏛️ Por Universidad ({accountUni.shortName})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              triggerHapticSelection();
+              setRankingTab("all_universities");
+            }}
+            className={`flex-1 min-w-[150px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-center gap-1.5 ${
+              rankingTab === "all_universities"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md font-bold"
+                : "text-[#5a7a68] dark:text-[#8fcc9e] hover:bg-black/5 dark:hover:bg-white/5"
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>🌎 Todas las Universidades</span>
+          </button>
+        </div>
+
+        {/* CONTENIDO SEGÚN LA PESTAÑA */}
+        {rankingTab === "university" && statsData && (
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+            <UniversityUsersChart
+              usersByUniversity={statsData.universityUsersMap}
+              accountUniversityCode={accountUni.code}
+              selectedUniversityCode={selectedUniCode}
+              onUniversityChange={(code) => setSelectedUniCode(code)}
+              onSelectUser={handleSelectUniversityUser}
+            />
+          </motion.div>
+        )}
+
+        {rankingTab === "all_universities" && statsData && (
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+            <AllUniversitiesChart
+              universities={statsData.universitiesAggregate}
+              accountUniversityCode={accountUni.code}
+              onSelectUniversity={(code) => {
+                setSelectedUniCode(code as UniversityCode);
+                setRankingTab("university");
+              }}
+            />
+          </motion.div>
+        )}
+
+        {rankingTab === "students" && (
+          loading ? (
+            <GlassCard className="p-8 text-center text-[#5a7a68] dark:text-[#8fcc9e]">
+              <Sparkles className="h-6 w-6 animate-spin mx-auto mb-2 text-[#52b788]" />
+              <p className="text-sm">Cargando clasificación de la comunidad...</p>
+            </GlassCard>
+          ) : usersList.length === 0 ? (
+            <EmptyState
+              emoji="🌱"
+              title="Sin usuarios registrados aún"
+              body="No hay usuarios en la base de datos. ¡Sé el primero en registrarte y acumular XP!"
+            />
+          ) : (
+            <>
+              {/* Podium for available top users */}
+              {top3.length > 0 && (
+                <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.05 }}>
+                  <GlassCard className="p-5 pb-0 bg-gradient-to-br from-[#ffd700]/8 to-[#2d7a4f]/8 overflow-hidden">
+                    <p className="text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e] text-center mb-4">
+                      🏫 Top Comunidad BioCampus · Toca para ver perfil
+                    </p>
+                    <div className="flex items-end justify-center gap-2 sm:gap-3">
+                      {PODIUM_ORDER.map((idx) => (
+                        <div key={top3[idx]?.id || idx} className="flex-1 max-w-[102px]">
+                          {top3[idx] ? (
+                            <PodiumCard user={top3[idx]} onSelect={setSelectedUser} />
+                          ) : (
+                            <div className="h-12" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </GlassCard>
+                </motion.div>
+              )}
+
+              {/* Rest list if 4+ users exist */}
+              {rest.length > 0 && (
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
                 <GlassCard className="p-4 space-y-2">
                   <p className="text-xs font-semibold text-[#5a7a68] dark:text-[#8fcc9e] px-1 mb-3">Más posiciones en la comunidad</p>
@@ -537,7 +681,7 @@ export function Ranking() {
               </motion.div>
             )}
           </>
-        )}
+        ))}
       </div>
 
       {/* Public profile modal */}

@@ -16,6 +16,7 @@ import { triggerHapticSuccess, triggerHapticImpact, triggerHapticSelection } fro
 import { triggerBadgeConfetti } from "../../lib/confetti";
 import { playSuccessSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { PdfExportButton } from "../components/PdfExportButton";
 import { MARACAIBO_UNIVERSITIES, UniversityCode, getUserUniversity, setUserUniversity, getUniversity, UniversityInfo } from "../../lib/universities";
 
 // ── Catalogue ─────────────────────────────────────────────────────────────
@@ -139,6 +140,8 @@ export function Profile() {
   const [userUniversity, setUserUniversityState] = useState<UniversityInfo>(() => getUserUniversity(null));
   const [showUniversitySheet, setShowUniversitySheet] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const profileContainerRef = useRef<HTMLDivElement>(null);
+  const xpChartCardRef = useRef<HTMLDivElement>(null);
 
   // Escuchar compras recientes o apertura de menú para refrescar títulos y mascotas desbloqueadas
   useEffect(() => {
@@ -447,9 +450,9 @@ export function Profile() {
 
   return (
     <>
-      <div className="space-y-6">
+      <div ref={profileContainerRef} className="space-y-6">
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Mi Perfil</h1>
@@ -463,6 +466,22 @@ export function Profile() {
             </div>
             <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Tu identidad ecológica</p>
           </div>
+
+          <PdfExportButton
+            targetRef={profileContainerRef}
+            title="Reporte Oficial de Perfil Ecológico"
+            subtitle="Credenciales Universitarias, Nivel, Racha y Logros"
+            fileName="Reporte_Perfil_Estudiante"
+            metadata={[
+              { label: "Estudiante", value: displayName },
+              { label: "Nivel", value: `Nivel ${userLevel}` },
+              { label: "Puntos XP", value: `${userPoints.toLocaleString()} XP` },
+              { label: "Universidad", value: userUniversity.shortName },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
+          />
         </motion.div>
 
 
@@ -617,20 +636,36 @@ export function Profile() {
 
         {/* ── XP History Chart ── */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42 }}>
-          <GlassCard className="p-5">
-            <div className="flex items-center justify-between mb-4">
+          <GlassCard ref={xpChartCardRef} className="p-5">
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
               <div>
                 <h3 className="font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Historial de XP</h3>
                 <p className="text-xs text-[#5a7a68] dark:text-[#8fcc9e] mt-0.5">Evolución de puntos ganados</p>
               </div>
-              {/* Week / Month toggle */}
-              <div className="flex bg-white/50 dark:bg-white/10 rounded-xl p-0.5 text-xs font-semibold">
-                {(["week", "month"] as const).map((v) => (
-                  <button key={v} onClick={() => setXpView(v)}
-                    className={`px-3 py-1.5 rounded-lg transition-all ${xpView === v ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow" : "text-[#5a7a68] dark:text-[#8fcc9e]"}`}>
-                    {v === "week" ? "7d" : "30d"}
-                  </button>
-                ))}
+              {/* Week / Month toggle and PDF Export */}
+              <div className="flex items-center gap-2">
+                <div className="flex bg-white/50 dark:bg-white/10 rounded-xl p-0.5 text-xs font-semibold">
+                  {(["week", "month"] as const).map((v) => (
+                    <button key={v} onClick={() => setXpView(v)}
+                      className={`px-3 py-1.5 rounded-lg transition-all ${xpView === v ? "bg-gradient-to-r from-[#2d7a4f] to-[#52b788] text-white shadow" : "text-[#5a7a68] dark:text-[#8fcc9e]"}`}>
+                      {v === "week" ? "7d" : "30d"}
+                    </button>
+                  ))}
+                </div>
+
+                <PdfExportButton
+                  targetRef={xpChartCardRef}
+                  title="Reporte de Historial de Puntos XP"
+                  subtitle="Evolución y Ganancia Semanal/Mensual de Puntos Ecológicos"
+                  fileName="Reporte_Historial_XP"
+                  metadata={[
+                    { label: "Estudiante", value: displayName },
+                    { label: "Periodo", value: xpView === "week" ? "Últimos 7 días" : "Últimos 30 días" },
+                    { label: "Puntos Totales", value: `${userPoints.toLocaleString()} XP` },
+                  ]}
+                  variant="icon"
+                  label="PDF"
+                />
               </div>
             </div>
 

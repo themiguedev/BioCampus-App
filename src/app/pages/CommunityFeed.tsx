@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { ActionBtn } from "../components/ActionBtn";
 import { EmptyState } from "../components/EmptyState";
@@ -23,6 +23,7 @@ import { triggerBadgeConfetti } from "../../lib/confetti";
 import { triggerHapticSuccess, triggerHapticImpact } from "../../lib/haptics";
 import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
+import { PdfExportButton } from "../components/PdfExportButton";
 
 interface Report {
   id: string;
@@ -269,6 +270,7 @@ function getInitialSeedReports(baseTime: number = getSeedBaseTime()): Report[] {
 }
 
 export function CommunityFeed() {
+  const communityContainerRef = useRef<HTMLDivElement>(null);
   const [reports, setReports] = useState<Report[]>(() =>
     getInitialSeedReports().sort((a, b) => b.timestamp - a.timestamp)
   );
@@ -852,7 +854,7 @@ export function CommunityFeed() {
   const userAvatarResolved = resolveAvatarDisplay(currentUserInfo.avatar);
 
   return (
-    <div className="space-y-5 pb-8">
+    <div ref={communityContainerRef} className="space-y-5 pb-8">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
         <div className="flex items-center justify-between gap-2">
@@ -868,7 +870,20 @@ export function CommunityFeed() {
               />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <PdfExportButton
+              targetRef={communityContainerRef}
+              title="Reporte de Actividad Comunitaria"
+              subtitle="Monitoreo y Validación de Acciones Ecológicas del Campus"
+              fileName="Reporte_Comunidad_BioCampus"
+              metadata={[
+                { label: "Reportes Visibles", value: `${filteredReports.length} publicaciones` },
+                { label: "Categoría", value: activeFilter === "todas" ? "TODAS" : activeFilter.toUpperCase() },
+              ]}
+              variant="button"
+              size="sm"
+              label="Reporte PDF"
+            />
             <button
               onClick={() => loadData(true)}
               disabled={isRefreshing}

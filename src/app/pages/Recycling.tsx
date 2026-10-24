@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/EmptyState";
@@ -12,6 +12,7 @@ import { playEcoActionSound } from "../../lib/audio";
 import { EcoTooltip } from "../components/EcoTooltip";
 import { RecyclingMapModal } from "../components/RecyclingMapModal";
 import { RecyclingChartsSection } from "../components/RecyclingChartsSection";
+import { PdfExportButton } from "../components/PdfExportButton";
 import {
   getUserUniversity,
   getUniversity,
@@ -64,6 +65,7 @@ function formatRelativeTime(dateStr?: string): string {
 }
 
 export function Recycling() {
+  const recyclingPageRef = useRef<HTMLDivElement>(null);
   const [selectedType, setSelectedType] = useState<WasteType | null>(null);
   const [showGuide, setShowGuide] = useState<boolean>(true);
   const [showMapModal, setShowMapModal] = useState<boolean>(false);
@@ -241,14 +243,28 @@ export function Recycling() {
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={recyclingPageRef} className="space-y-6">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between gap-2">
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-3xl font-bold text-[#0f2e1f] dark:text-[#d8f3dc]">Reciclaje ♻️</h1>
           <p className="text-[#5a7a68] dark:text-[#8fcc9e] mt-1">Selecciona el tipo de material</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <PdfExportButton
+            targetRef={recyclingPageRef}
+            title="Reporte General de Reciclaje BioCampus"
+            subtitle={`Gestión de Residuos Sólidos · Campus ${userUniversity.shortName}`}
+            fileName="Reporte_General_Reciclaje"
+            metadata={[
+              { label: "Estudiante", value: userName },
+              { label: "Registros Hoy", value: `${dailyCount}/${MAX_DAILY_RECYCLE}` },
+              { label: "Universidad", value: userUniversity.name },
+            ]}
+            variant="button"
+            size="sm"
+            label="Reporte PDF"
+          />
           <EcoTooltip
             title="Límite y Puntos de Reciclaje"
             position="bottom"
