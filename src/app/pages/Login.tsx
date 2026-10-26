@@ -211,17 +211,22 @@ export function Login() {
         type="button"
         initial={{ opacity: 0, scale: 0.9, x: -10 }}
         animate={{ opacity: 1, scale: 1, x: 0 }}
-        whileHover={{ scale: 1.05 }}
+        whileHover={{ scale: 1.05, y: -2 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => navigate("/app/kids")}
-        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-30 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-purple-500/25 border border-white/30 backdrop-blur-md cursor-pointer hover:shadow-xl hover:shadow-purple-500/35 transition-all group"
+        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-30 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-[#0f2e1f]/70 hover:bg-white/90 dark:hover:bg-[#163f28]/80 text-[#1b4332] dark:text-emerald-100 font-bold text-xs sm:text-sm border border-emerald-500/30 dark:border-emerald-400/40 hover:border-emerald-500/60 dark:hover:border-emerald-300/70 shadow-lg shadow-emerald-950/5 dark:shadow-[0_0_20px_rgba(16,185,129,0.25)] hover:shadow-xl dark:hover:shadow-[0_0_28px_rgba(52,211,153,0.45)] backdrop-blur-xl cursor-pointer transition-all duration-300 group overflow-hidden"
         title="Acceder a BioKids (Módulo para niños)"
       >
-        <span className="text-base sm:text-lg leading-none select-none group-hover:scale-110 transition-transform">
-          👶
+        {/* Efecto de brillo de luz al pasar el cursor */}
+        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 dark:via-emerald-300/15 to-transparent pointer-events-none" />
+
+        <span className="text-base sm:text-lg leading-none select-none group-hover:scale-125 group-hover:rotate-12 transition-all duration-300 drop-shadow-sm">
+          🌱
         </span>
-        <span className="tracking-wide">BioKids</span>
-        <Sparkles className="w-3.5 h-3.5 text-amber-200 animate-pulse" />
+        <span className="tracking-wide font-extrabold bg-gradient-to-r from-emerald-900 via-emerald-700 to-teal-800 dark:from-emerald-200 dark:via-teal-100 dark:to-emerald-300 bg-clip-text text-transparent">
+          BioKids
+        </span>
+        <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300 animate-pulse drop-shadow-[0_0_6px_rgba(251,191,36,0.65)]" />
       </motion.button>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
