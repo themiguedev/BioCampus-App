@@ -32,3 +32,54 @@
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
 }
+
+/* BioCampus Official Print and Report Sheet Styles */
+.biocampus-report-content {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+.biocampus-report-content * {
+  color-scheme: light !important;
+}
+
+.biocampus-report-content button,
+.biocampus-report-content [data-pdf-ignore="true"],
+.biocampus-report-content .pdf-ignore {
+  display: none !important;
+}
+
+.biocampus-report-content svg {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #biocampus-document-sheet,
+  #biocampus-document-sheet * {
+    visibility: visible;
+  }
+
+  #biocampus-document-sheet {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #1e293b !important;
+  }
+}
