@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/BioCampus_Logo.png" alt="BioCampus Logo" width="140" />
+</p>
+
 # BioCampus 🌱
 
 Una aplicación de gamificación ecológica diseñada para la Universidad Privada Dr. Rafael Belloso Chacín (URBE) en Maracaibo, Venezuela.
