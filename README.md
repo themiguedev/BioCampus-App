@@ -1,6 +1,4 @@
-<p align="left">
-  <img src="assets/BioCampus_Logo.png" alt="BioCampus Logo" width="140" />
-</p>
+<img src="assets/BioCampus_Logo.png" alt="BioCampus Logo" width="130" />
 
 # BioCampus 🌱
 
